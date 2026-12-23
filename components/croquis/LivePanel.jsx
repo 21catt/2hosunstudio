@@ -34,6 +34,8 @@ export default function LivePanel() {
     setLive(l => l && { ...l, pub_session: null })
   }, [])
   const cast = useBroadcast(onPublished, onStopped)
+  // 휴대폰 브라우저는 화면 공유가 없다(이 패널은 로그인 뒤 브라우저에서만 그려진다)
+  const [canScreen] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia)
 
   const since = live?.is_open ? live.opened_at : null
   const loadMsgs = useCallback(async () => {
@@ -99,7 +101,7 @@ export default function LivePanel() {
       {live.source === 'youtube' && <label style={{ fontSize: 13, fontWeight: 800 }}>유튜브 라이브 주소
         <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://youtube.com/live/..." style={{ ...field, marginTop: 4 }} />
       </label>}
-      <p style={{ ...hint, margin: 0 }}>{live.source === 'youtube' ? '유튜브에서 「일부 공개」로 방송을 먼저 시작해 주세요.' : '맥의 크롬에서 열어 주세요. 수업을 시작한 뒤 「화면 보여주기」를 누르면 됩니다.'} 입금이 확인된 수강생만 들어옵니다.</p>
+      <p style={{ ...hint, margin: 0 }}>{live.source === 'youtube' ? '유튜브에서 「일부 공개」로 방송을 먼저 시작해 주세요.' : '수업을 시작한 뒤 맥에서는 「화면 보여주기」, 휴대폰에서는 「카메라로 보여주기」를 누르면 됩니다.'} 입금이 확인된 수강생만 들어옵니다.</p>
       <button onClick={open} disabled={busy} style={{ ...btn, padding: 16, fontSize: 16, background: 'var(--ac)', color: '#fff', border: 'none' }}>수업 시작</button>
       <button onClick={() => navigator.clipboard?.writeText('https://2hosunstudio.vercel.app/croquis/live').then(() => alert('링크를 복사했어요'))} style={btn}>수강생 입장 링크 복사</button>
     </div>
@@ -113,7 +115,8 @@ export default function LivePanel() {
             {{ idle: '화면이 꺼져 있어요', connecting: '연결하는 중', on: '방송 중이에요', lost: '연결이 끊겼어요' }[cast.state]}
           </div>
           {cast.preview && <video ref={el => { if (el && el.srcObject !== cast.preview) el.srcObject = cast.preview }} autoPlay muted playsInline style={{ width: '100%', maxHeight: 200, background: '#141210', borderRadius: 8 }} />}
-          {cast.state === 'idle' && <button onClick={cast.start} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>화면 보여주기</button>}
+          {cast.state === 'idle' && canScreen && <button onClick={() => cast.start('screen')} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>화면 보여주기</button>}
+          {cast.state === 'idle' && <button onClick={() => cast.start('camera')} style={{ ...btn, padding: 16, fontSize: 16, ...(canScreen ? {} : { background: '#FF4B1F', color: '#141210', border: 'none' }) }}>카메라로 보여주기</button>}
           {cast.state === 'lost' && <button onClick={cast.retry} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>다시 연결</button>}
           {cast.state !== 'idle' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, fontWeight: 800 }}>
             <span>내 목소리</span>

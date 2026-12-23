@@ -11,7 +11,7 @@ export const gathered = pc => new Promise(res => {
 })
 
 export function useBroadcast(onPublished, onStopped) {
-  const ref = useRef({ pc: null, screen: null, mic: null, ac: null, meter: null })
+  const ref = useRef({ pc: null, screen: null, mic: null, ac: null, meter: null, wake: null })
   const [level, setLevel] = useState(0) // 마이크에 들어오는 소리 크기(0~1)
   const [state, setState] = useState('idle')
   const [micOn, setMicOn] = useState(true)
@@ -24,6 +24,7 @@ export function useBroadcast(onPublished, onStopped) {
     r.screen?.getTracks().forEach(t => t.stop())
     r.mic?.getTracks().forEach(t => t.stop())
     clearInterval(r.meter)
+    r.wake?.release?.().catch(() => {})
     r.ac?.close().catch(() => {})
     ref.current = { pc: null, screen: null, mic: null, ac: null, meter: null }
     setPreview(null)
@@ -77,7 +78,8 @@ export function useBroadcast(onPublished, onStopped) {
     await onPublished(d.sessionId)
   }, [onPublished])
 
-  async function start() {
+  // kind: 'screen' = 컴퓨터 화면, 'camera' = 휴대폰·태블릿 뒤쪽 카메라(종이 위 손을 비출 때)
+  async function start(kind = 'screen') {
     setState('connecting')
     try {
       const r = ref.current
@@ -98,14 +100,18 @@ export function useBroadcast(onPublished, onStopped) {
         }, 120)
       }
       if (!r.screen) {
-        r.screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24, max: 30 }, width: { max: 1920 }, height: { max: 1200 } }, audio: false })
+        r.screen = kind === 'camera'
+          ? await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } }, audio: false })
+          : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24, max: 30 }, width: { max: 1920 }, height: { max: 1200 } }, audio: false })
+        // 카메라로 방송하는 동안 휴대폰 화면이 꺼지지 않게
+        if (kind === 'camera') navigator.wakeLock?.request('screen').then(w => { ref.current.wake = w }).catch(() => {})
         r.screen.getVideoTracks()[0].addEventListener('ended', stop) // 브라우저의 「공유 중지」
         setPreview(r.screen)
       }
       await publish()
     } catch (e) {
       stop()
-      if (e?.name === 'NotAllowedError') alert('화면 공유와 마이크를 허용해야 방송할 수 있어요.')
+      if (e?.name === 'NotAllowedError') alert('화면(또는 카메라)과 마이크를 허용해야 방송할 수 있어요.')
       else if (e?.name === 'NotFoundError') alert('마이크를 찾지 못했어요. 연결을 확인해 주세요.')
       else alert(e?.message || '방송을 시작하지 못했어요')
     }
