@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '../../../lib/supabaseAdmin'
 import { deliverToStaff } from '../../../lib/staffDeliver'
-import { CROQUIS_TERM, CROQUIS_PRICE, CROQUIS_CAPACITY, CROQUIS_SLOTS, fmtPhone } from '../../../lib/croquis'
+import { CROQUIS_TERM, CROQUIS_PRICE, CROQUIS_CAPACITY, CROQUIS_SLOTS, fmtPhone, mergeCroquisPage } from '../../../lib/croquis'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +15,13 @@ function tooFast(key) {
   return now - last < 3000
 }
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status })
+
+// 신청 페이지 그림 — 표가 없거나 비어 있으면 기본 그림이 보인다. 비포·애프터는 두 장이 다 있는 것만.
+export async function GET() {
+  const { data } = await supabaseAdmin.from('croquis_page').select('config').eq('id', 1).maybeSingle()
+  const page = mergeCroquisPage(data?.config)
+  return NextResponse.json({ ...page, pairs: page.pairs.filter(p => p.before && p.after) })
+}
 
 export async function POST(req) {
   const b = await req.json().catch(() => null)

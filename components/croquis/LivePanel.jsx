@@ -1,0 +1,157 @@
+'use client'
+// 수업 진행 — 방송 주소를 넣고 열면 수강생 화면이 열린다. 순서를 누르면 바늘과 남은 시간이 함께 바뀐다.
+import { useState, useEffect, useCallback } from 'react'
+import { supabase } from '../../lib/supabase'
+import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, youtubeId } from '../../lib/croquis'
+import { btn, field, h2, hint } from './ui'
+import { useBroadcast } from './useBroadcast'
+
+export default function LivePanel() {
+  const [live, setLive] = useState(null)
+  const [missing, setMissing] = useState(false)
+  const [link, setLink] = useState('')
+  const [msgs, setMsgs] = useState([])
+  const [now, setNow] = useState(0)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    supabase.from('croquis_live').select('*').eq('id', 1).maybeSingle().then(({ data, error }) => {
+      if (error || !data) { setMissing(true); return }
+      setLive(data)
+      if (data.video_id) setLink(`https://youtu.be/${data.video_id}`)
+    })
+    const iv = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(iv)
+  }, [])
+
+  const onPublished = useCallback(async id => {
+    const { data, error } = await supabase.from('croquis_live').update({ pub_session: id }).eq('id', 1).select().single()
+    if (error) throw new Error('방송 상태를 저장하지 못했어요: ' + error.message)
+    setLive(data)
+  }, [])
+  const onStopped = useCallback(() => {
+    supabase.from('croquis_live').update({ pub_session: null }).eq('id', 1).then(() => {})
+    setLive(l => l && { ...l, pub_session: null })
+  }, [])
+  const cast = useBroadcast(onPublished, onStopped)
+
+  const since = live?.is_open ? live.opened_at : null
+  const loadMsgs = useCallback(async () => {
+    if (!since) return
+    const { data } = await supabase.from('croquis_messages').select('*').gte('created_at', since)
+      .order('created_at', { ascending: false }).limit(50)
+    if (data) setMsgs(data)
+  }, [since])
+  useEffect(() => {
+    if (!since) return
+    const t = setTimeout(loadMsgs, 0)
+    const iv = setInterval(loadMsgs, 4000)
+    return () => { clearTimeout(t); clearInterval(iv) }
+  }, [since, loadMsgs])
+
+  async function save(patch) {
+    setBusy(true)
+    const { data, error } = await supabase.from('croquis_live').update(patch).eq('id', 1).select().single()
+    setBusy(false)
+    if (error) { alert('바꾸지 못했어요: ' + error.message); return false }
+    setLive(data)
+    return true
+  }
+  async function open() {
+    const yt = live.source === 'youtube'
+    const id = yt ? youtubeId(link) : null
+    if (yt && !id) { alert('유튜브 라이브 주소를 확인해 주세요.'); return }
+    const at = new Date().toISOString()
+    setMsgs([])
+    await save({ is_open: true, source: live.source, video_id: id, pub_session: null, step: 0, step_at: at, opened_at: at, session: live.session, slot: live.slot })
+  }
+  async function done(m) {
+    const { error } = await supabase.from('croquis_messages').update({ done: !m.done }).eq('id', m.id)
+    if (!error) setMsgs(prev => prev.map(x => x.id === m.id ? { ...x, done: !x.done } : x))
+  }
+
+  if (missing) return <div className="p-card" style={{ padding: 14, fontSize: 13, lineHeight: 1.6 }}>아직 저장 공간이 없어요. Supabase SQL Editor 에서 <b>migration-croquis-live.sql</b> 을 한 번 실행해 주세요.</div>
+  if (!live) return null
+
+  const cur = CROQUIS_STEPS[live.step] || CROQUIS_STEPS[0]
+  const left = Math.max(0, cur.min * 60 - Math.floor((Math.max(now, Date.parse(live.step_at)) - Date.parse(live.step_at)) / 1000))
+  const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
+
+  if (!live.is_open) return (
+    <div className="p-card" style={{ padding: 16, display: 'grid', gap: 12 }}>
+      <h2 style={h2}>수업 열기</h2>
+      <label style={{ fontSize: 13, fontWeight: 800 }}>회차
+        <select value={live.session} onChange={e => setLive({ ...live, session: Number(e.target.value) })} style={{ ...field, marginTop: 4 }}>
+          {CROQUIS_SESSIONS.map((t, i) => <option key={t} value={i + 1}>{i + 1}회 {t}</option>)}
+        </select>
+      </label>
+      <label style={{ fontSize: 13, fontWeight: 800 }}>시간
+        <select value={live.slot} onChange={e => setLive({ ...live, slot: e.target.value })} style={{ ...field, marginTop: 4 }}>
+          {Object.entries(CROQUIS_SLOTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+        </select>
+      </label>
+      <label style={{ fontSize: 13, fontWeight: 800 }}>방송 방법
+        <select value={live.source} onChange={e => setLive({ ...live, source: e.target.value })} style={{ ...field, marginTop: 4 }}>
+          <option value="screen">이 컴퓨터 화면을 바로 보여주기</option>
+          <option value="youtube">유튜브 라이브 붙이기</option>
+        </select>
+      </label>
+      {live.source === 'youtube' && <label style={{ fontSize: 13, fontWeight: 800 }}>유튜브 라이브 주소
+        <input value={link} onChange={e => setLink(e.target.value)} placeholder="https://youtube.com/live/..." style={{ ...field, marginTop: 4 }} />
+      </label>}
+      <p style={{ ...hint, margin: 0 }}>{live.source === 'youtube' ? '유튜브에서 「일부 공개」로 방송을 먼저 시작해 주세요.' : '맥의 크롬에서 열어 주세요. 수업을 시작한 뒤 「화면 보여주기」를 누르면 됩니다.'} 입금이 확인된 수강생만 들어옵니다.</p>
+      <button onClick={open} disabled={busy} style={{ ...btn, padding: 16, fontSize: 16, background: 'var(--ac)', color: '#fff', border: 'none' }}>수업 시작</button>
+      <button onClick={() => navigator.clipboard?.writeText('https://2hosunstudio.vercel.app/croquis/live').then(() => alert('링크를 복사했어요'))} style={btn}>수강생 입장 링크 복사</button>
+    </div>
+  )
+
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {live.source === 'screen' && (
+        <div className="p-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
+          <div role="status" style={{ fontSize: 14, fontWeight: 900, color: cast.state === 'on' ? '#1d6b3f' : cast.state === 'lost' ? '#c0392b' : 'var(--td)' }}>
+            {{ idle: '화면이 꺼져 있어요', connecting: '연결하는 중', on: '방송 중이에요', lost: '연결이 끊겼어요' }[cast.state]}
+          </div>
+          {cast.preview && <video ref={el => { if (el && el.srcObject !== cast.preview) el.srcObject = cast.preview }} autoPlay muted playsInline style={{ width: '100%', maxHeight: 200, background: '#141210', borderRadius: 8 }} />}
+          {cast.state === 'idle' && <button onClick={cast.start} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>화면 보여주기</button>}
+          {cast.state === 'lost' && <button onClick={cast.retry} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>다시 연결</button>}
+          {cast.state !== 'idle' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, fontWeight: 800 }}>
+            <span>내 목소리</span>
+            <div aria-hidden="true" style={{ flex: 1, height: 12, background: 'var(--g1)', borderRadius: 6, overflow: 'hidden' }}>
+              <div style={{ width: `${Math.round((cast.micOn ? cast.level : 0) * 100)}%`, height: '100%', background: cast.level > 0.9 ? '#c0392b' : '#1d6b3f', transition: 'width .1s' }} />
+            </div>
+          </div>}
+          {cast.state !== 'idle' && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button aria-pressed={cast.micOn} onClick={cast.toggleMic} style={{ ...btn, background: cast.micOn ? 'var(--surf)' : '#FFC42E', color: cast.micOn ? 'var(--td)' : '#141210' }}>{cast.micOn ? '마이크 켜짐' : '마이크 꺼짐'}</button>
+            <button onClick={cast.stop} style={btn}>화면 끄기</button>
+          </div>}
+        </div>
+      )}
+      <div className="p-card" style={{ padding: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+          <h2 style={h2}>{live.session}회 {CROQUIS_SESSIONS[live.session - 1]}</h2>
+          <b style={{ fontSize: 30, fontVariantNumeric: 'tabular-nums', color: left === 0 ? '#c0392b' : 'var(--td)' }}>{mmss}</b>
+        </div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {CROQUIS_STEPS.map((s, i) => (
+            <button key={s.name} disabled={busy} aria-pressed={i === live.step} onClick={() => save({ step: i, step_at: new Date().toISOString() })}
+              style={{ ...btn, minHeight: 62, fontSize: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: i === live.step ? '#FF4B1F' : 'var(--surf)', color: i === live.step ? '#141210' : 'var(--td)' }}>
+              <span>{s.name}</span><span style={{ fontSize: 14 }}>{s.min}분</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="p-card" style={{ padding: 16 }}>
+        <h2 style={h2}>들어온 말</h2>
+        {msgs.length === 0 && <p style={{ ...hint, margin: 0 }}>아직 없어요.</p>}
+        <div style={{ display: 'grid', gap: 6 }}>
+          {msgs.map(m => (
+            <button key={m.id} aria-pressed={m.done} onClick={() => done(m)} style={{ ...btn, textAlign: 'left', fontWeight: 500, fontSize: 15, lineHeight: 1.5, opacity: m.done ? 0.45 : 1 }}><b>{m.name}</b> {m.body}</button>
+          ))}
+        </div>
+        {msgs.length > 0 && <p style={{ ...hint, margin: '10px 0 0' }}>답한 말은 누르면 흐려집니다.</p>}
+      </div>
+      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { cast.stop(); save({ is_open: false, pub_session: null }) } }} style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
+    </div>
+  )
+}

@@ -1,0 +1,103 @@
+import { NextResponse } from 'next/server'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
+import { sfu, sfuReady, SFU_TRACKS } from '../../../../lib/croquisSfu'
+import { CROQUIS_TERM, CROQUIS_SLOTS, CROQUIS_SESSIONS, CROQUIS_STEPS } from '../../../../lib/croquis'
+
+export const dynamic = 'force-dynamic'
+
+// 수업 듣기(/croquis/live) — 입금이 확인된 수강생만. 이름 + 전화번호로 들어오고 표(토큰)를 받는다.
+// 열린 수업은 한 번에 하나라 보충하는 수강생도 같은 방법으로 들어온다.
+const secret = () => `croquis-live:${process.env.SUPABASE_SERVICE_ROLE_KEY}`
+const sign = v => createHmac('sha256', secret()).update(v).digest('base64url')
+function makeToken(id) {
+  const v = `${id}.${Date.now() + 12 * 3600000}`
+  return `${v}.${sign(v)}`
+}
+function readToken(t) {
+  const [id, exp, mac] = String(t || '').split('.')
+  if (!id || !exp || !mac || Number(exp) < Date.now()) return null
+  const a = Buffer.from(mac), b = Buffer.from(sign(`${id}.${exp}`))
+  return a.length === b.length && timingSafeEqual(a, b) ? id : null
+}
+const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status })
+
+const hits = new Map()
+function over(key, max, ms) {
+  const now = Date.now()
+  const list = (hits.get(key) || []).filter(t => now - t < ms)
+  list.push(now)
+  if (hits.size > 2000) hits.clear()
+  hits.set(key, list)
+  return list.length > max
+}
+const squash = s => String(s || '').replace(/\s/g, '')
+
+export async function POST(req) {
+  const b = await req.json().catch(() => null)
+  if (!b || typeof b !== 'object') return bad('다시 시도해 주세요.')
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+
+  if (b.action === 'join') {
+    if (over(`join:${ip}`, 8, 60000)) return bad('잠시 뒤 다시 눌러 주세요.', 429)
+    const phone = String(b.phone ?? '').replace(/\D/g, '')
+    if (!squash(b.name) || !/^01\d{8,9}$/.test(phone)) return bad('이름과 휴대폰 번호를 확인해 주세요.')
+    const { data, error } = await supabaseAdmin.from('croquis_requests').select('id, name, status')
+      .eq('term', CROQUIS_TERM).eq('phone', phone).eq('status', 'confirmed').limit(1)
+    if (error) { console.error('croquis join', error); return bad('잠시 뒤 다시 눌러 주세요.', 500) }
+    const me = data?.[0]
+    if (!me || squash(me.name) !== squash(b.name)) return bad('입금이 확인된 신청을 찾지 못했습니다. 신청할 때 적은 이름과 번호를 넣어 주세요.', 403)
+    return NextResponse.json({ ok: true, token: makeToken(me.id) })
+  }
+
+  const id = readToken(b.token)
+  if (!id) return bad('다시 들어와 주세요.', 401)
+  const { data: me } = await supabaseAdmin.from('croquis_requests').select('name, status').eq('id', id).maybeSingle()
+  if (me?.status !== 'confirmed') return bad('다시 들어와 주세요.', 401)
+  const { data: live } = await supabaseAdmin.from('croquis_live').select('*').eq('id', 1).maybeSingle()
+
+  if (b.action === 'say') {
+    const body = String(b.text ?? '').trim().slice(0, 200)
+    if (!body) return bad('보낼 말을 적어 주세요.')
+    if (!live?.is_open) return bad('수업 중에만 보낼 수 있습니다.')
+    if (over(`say:${id}`, 6, 30000)) return bad('조금 뒤에 다시 보내 주세요.', 429)
+    const { error } = await supabaseAdmin.from('croquis_messages').insert({ name: me.name, body })
+    if (error) { console.error('croquis say', error); return bad('보내지 못했습니다. 다시 눌러 주세요.', 500) }
+    return NextResponse.json({ ok: true })
+  }
+
+  // 방송 보기 — 1) watch: 연결 제안을 받는다  2) answer: 수강생 브라우저의 답을 돌려준다
+  if (b.action === 'watch') {
+    if (!live?.is_open || live.source !== 'screen' || !live.pub_session) return bad('아직 화면이 켜지지 않았습니다.', 409)
+    if (over(`watch:${id}`, 12, 60000)) return bad('잠시 뒤 다시 연결합니다.', 429)
+    try {
+      const { sessionId } = await sfu('POST', '/sessions/new')
+      const d = await sfu('POST', `/sessions/${sessionId}/tracks/new`, {
+        tracks: SFU_TRACKS.map(trackName => ({ location: 'remote', sessionId: live.pub_session, trackName })),
+      })
+      const tracks = d.tracks || []
+      if (!d.sessionDescription || !tracks.some(t => t.trackName === 'screen' && !t.errorCode)) return bad('아직 화면이 켜지지 않았습니다.', 409)
+      return NextResponse.json({ ok: true, offer: d.sessionDescription, handle: `${sessionId}.${sign(`${id}:${sessionId}`)}` })
+    } catch (e) { console.error('croquis watch', e); return bad('화면에 연결하지 못했습니다.', 502) }
+  }
+  if (b.action === 'answer') {
+    const [sessionId, mac] = String(b.handle || '').split('.')
+    if (!sessionId || mac !== sign(`${id}:${sessionId}`) || typeof b.sdp !== 'string') return bad('다시 연결합니다.')
+    try {
+      await sfu('PUT', `/sessions/${sessionId}/renegotiate`, { sessionDescription: { type: 'answer', sdp: b.sdp } })
+      return NextResponse.json({ ok: true })
+    } catch (e) { console.error('croquis answer', e); return bad('화면에 연결하지 못했습니다.', 502) }
+  }
+
+  if (!live?.is_open) return NextResponse.json({ ok: true, open: false, name: me.name })
+  const { data: msgs } = await supabaseAdmin.from('croquis_messages').select('id, name, body')
+    .gte('created_at', live.opened_at || live.step_at).order('created_at', { ascending: false }).limit(20)
+  return NextResponse.json({
+    ok: true, open: true, name: me.name, now: Date.now(),
+    session: live.session, title: CROQUIS_SESSIONS[live.session - 1] || '', slot: CROQUIS_SLOTS[live.slot] || '',
+    source: live.source, videoId: live.source === 'youtube' ? live.video_id : null,
+    pub: live.source === 'screen' && live.pub_session && sfuReady() ? sign(live.pub_session).slice(0, 12) : null,
+    steps: CROQUIS_STEPS, step: live.step, stepAt: Date.parse(live.step_at),
+    msgs: (msgs || []).reverse(),
+  })
+}
