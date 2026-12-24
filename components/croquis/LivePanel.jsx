@@ -2,7 +2,7 @@
 // 수업 진행 — 방송 주소를 넣고 열면 수강생 화면이 열린다. 순서를 누르면 바늘과 남은 시간이 함께 바뀐다.
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../../lib/supabase'
-import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, youtubeId } from '../../lib/croquis'
+import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL, youtubeId } from '../../lib/croquis'
 import { btn, field, h2, hint } from './ui'
 import { useBroadcast } from './useBroadcast'
 
@@ -90,8 +90,10 @@ export default function LivePanel() {
       <label style={{ fontSize: 13, fontWeight: 800 }}>시간
         <select value={live.slot} onChange={e => setLive({ ...live, slot: e.target.value })} style={{ ...field, marginTop: 4 }}>
           {Object.entries(CROQUIS_SLOTS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          <option value={CROQUIS_TRIAL}>{CROQUIS_TRIAL_LABEL}</option>
         </select>
       </label>
+      {live.slot === CROQUIS_TRIAL && <p style={{ ...hint, margin: 0, color: '#c0392b', fontWeight: 800 }}>체험 방송은 신청·입금 없이 이름만 넣으면 누구나 봅니다. 신청 페이지에 「체험 방송 보기」 버튼이 나타납니다.</p>}
       <label style={{ fontSize: 13, fontWeight: 800 }}>방송 방법
         <select value={live.source} onChange={e => setLive({ ...live, source: e.target.value })} style={{ ...field, marginTop: 4 }}>
           <option value="screen">이 컴퓨터 화면을 바로 보여주기</option>

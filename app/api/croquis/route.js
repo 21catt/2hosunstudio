@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '../../../lib/supabaseAdmin'
 import { deliverToStaff } from '../../../lib/staffDeliver'
-import { CROQUIS_TERM, CROQUIS_PRICE, CROQUIS_CAPACITY, CROQUIS_SLOTS, fmtPhone, mergeCroquisPage } from '../../../lib/croquis'
+import { CROQUIS_TERM, CROQUIS_PRICE, CROQUIS_CAPACITY, CROQUIS_SLOTS, fmtPhone, mergeCroquisPage, CROQUIS_TRIAL } from '../../../lib/croquis'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +20,8 @@ const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { s
 export async function GET() {
   const { data } = await supabaseAdmin.from('croquis_page').select('config').eq('id', 1).maybeSingle()
   const page = mergeCroquisPage(data?.config)
-  return NextResponse.json({ ...page, pairs: page.pairs.filter(p => p.before && p.after) })
+  const { data: live } = await supabaseAdmin.from('croquis_live').select('is_open, slot').eq('id', 1).maybeSingle()
+  return NextResponse.json({ ...page, pairs: page.pairs.filter(p => p.before && p.after), trial: !!live?.is_open && live.slot === CROQUIS_TRIAL })
 }
 
 export async function POST(req) {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
 import { sfu, sfuReady, SFU_TRACKS } from '../../../../lib/croquisSfu'
-import { CROQUIS_TERM, CROQUIS_SLOTS, CROQUIS_SESSIONS, CROQUIS_STEPS } from '../../../../lib/croquis'
+import { CROQUIS_TERM, CROQUIS_SLOTS, CROQUIS_SESSIONS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL } from '../../../../lib/croquis'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,14 +32,32 @@ function over(key, max, ms) {
   return list.length > max
 }
 const squash = s => String(s || '').replace(/\s/g, '')
+// 체험 방송 손님 — 신청 기록이 없어 이름을 표 안에 담는다. 체험 방송이 열려 있는 동안만 통한다.
+const GUEST = 't-'
+const guestId = name => GUEST + Buffer.from(name).toString('base64url')
+const guestName = id => Buffer.from(id.slice(GUEST.length), 'base64url').toString()
+const trialOn = live => !!live?.is_open && live.slot === CROQUIS_TRIAL
+const getLive = async () => (await supabaseAdmin.from('croquis_live').select('*').eq('id', 1).maybeSingle()).data
 
 export async function POST(req) {
   const b = await req.json().catch(() => null)
   if (!b || typeof b !== 'object') return bad('다시 시도해 주세요.')
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
+  // 들어가기 전 화면이 묻는다 — 지금 체험 방송 중인지(그러면 이름만 받는다)
+  if (b.action === 'peek') {
+    if (over(`peek:${ip}`, 30, 60000)) return bad('잠시 뒤 다시 눌러 주세요.', 429)
+    return NextResponse.json({ ok: true, trial: trialOn(await getLive()) })
+  }
+
   if (b.action === 'join') {
     if (over(`join:${ip}`, 8, 60000)) return bad('잠시 뒤 다시 눌러 주세요.', 429)
+    if (b.trial) {
+      const name = String(b.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 20)
+      if (!name) return bad('이름을 적어 주세요.')
+      if (!trialOn(await getLive())) return bad('지금은 체험 방송을 하고 있지 않습니다.', 403)
+      return NextResponse.json({ ok: true, token: makeToken(guestId(name)), trial: true })
+    }
     const phone = String(b.phone ?? '').replace(/\D/g, '')
     if (!squash(b.name) || !/^01\d{8,9}$/.test(phone)) return bad('이름과 휴대폰 번호를 확인해 주세요.')
     const { data, error } = await supabaseAdmin.from('croquis_requests').select('id, name, status')
@@ -52,9 +70,17 @@ export async function POST(req) {
 
   const id = readToken(b.token)
   if (!id) return bad('다시 들어와 주세요.', 401)
-  const { data: me } = await supabaseAdmin.from('croquis_requests').select('name, status').eq('id', id).maybeSingle()
-  if (me?.status !== 'confirmed') return bad('다시 들어와 주세요.', 401)
-  const { data: live } = await supabaseAdmin.from('croquis_live').select('*').eq('id', 1).maybeSingle()
+  const live = await getLive()
+  let me
+  if (id.startsWith(GUEST)) {
+    // 손님 표는 체험 방송에서만 쓴다 — 유료 수업으로 바뀌면 바로 끊긴다
+    if (!trialOn(live)) return bad('체험 방송이 끝났습니다.', 401)
+    me = { name: guestName(id) }
+  } else {
+    const { data } = await supabaseAdmin.from('croquis_requests').select('name, status').eq('id', id).maybeSingle()
+    if (data?.status !== 'confirmed') return bad('다시 들어와 주세요.', 401)
+    me = data
+  }
 
   if (b.action === 'say') {
     const body = String(b.text ?? '').trim().slice(0, 200)
@@ -94,7 +120,7 @@ export async function POST(req) {
     .gte('created_at', live.opened_at || live.step_at).order('created_at', { ascending: false }).limit(20)
   return NextResponse.json({
     ok: true, open: true, name: me.name, now: Date.now(),
-    session: live.session, title: CROQUIS_SESSIONS[live.session - 1] || '', slot: CROQUIS_SLOTS[live.slot] || '',
+    session: live.session, title: CROQUIS_SESSIONS[live.session - 1] || '', slot: live.slot === CROQUIS_TRIAL ? CROQUIS_TRIAL_LABEL : CROQUIS_SLOTS[live.slot] || '', trial: live.slot === CROQUIS_TRIAL,
     source: live.source, videoId: live.source === 'youtube' ? live.video_id : null,
     pub: live.source === 'screen' && live.pub_session && sfuReady() ? sign(live.pub_session).slice(0, 12) : null,
     steps: CROQUIS_STEPS, step: live.step, stepAt: Date.parse(live.step_at),
