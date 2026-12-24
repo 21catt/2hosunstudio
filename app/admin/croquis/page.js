@@ -28,6 +28,13 @@ export default function AdminCroquisPage() {
     })
   }, [router])
 
+  // 컴퓨터에서는 휴대폰 너비 틀을 넓힌다(이 화면에서만)
+  useEffect(() => {
+    const shell = document.querySelector('.app-shell')
+    shell?.classList.add('cq-wide')
+    return () => shell?.classList.remove('cq-wide')
+  }, [])
+
   async function update(r, patch) {
     if (patch.status === 'cancelled' && !confirm(`${r.name}님 신청을 취소할까요?`)) return
     const { error } = await supabase.from('croquis_requests').update(patch).eq('id', r.id)
@@ -49,14 +56,14 @@ export default function AdminCroquisPage() {
         </div>
       </div>
       <div style={{ background: 'var(--page)', borderRadius: '24px 24px 0 0', marginTop: -8, padding: '16px 16px 60px', minHeight: '80vh' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: 'var(--g1)', borderRadius: 12, padding: 4, marginBottom: 16 }}>
+        <div className="cq-narrow" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: 'var(--g1)', borderRadius: 12, padding: 4, marginBottom: 16 }}>
           {[['requests', '신청'], ['live', '수업 진행'], ['page', '페이지 그림']].map(([k, t]) => (
             <button key={k} aria-pressed={tab === k} onClick={() => { setTab(k); if (k === 'live') setLiveSeen(true) }} style={{ padding: '11px 0', borderRadius: 9, border: 'none', fontFamily: 'inherit', fontSize: 13.5, fontWeight: 800, cursor: 'pointer', background: tab === k ? 'var(--surf)' : 'transparent', color: tab === k ? 'var(--td)' : 'var(--tm)' }}>{t}</button>
           ))}
         </div>
         {liveSeen && <div style={{ display: tab === 'live' ? 'block' : 'none' }}><LivePanel /></div>}
-        {tab === 'page' && <PagePanel />}
-        {tab === 'requests' && <>
+        {tab === 'page' && <div className="cq-narrow"><PagePanel /></div>}
+        {tab === 'requests' && <div className="cq-narrow">
         <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
           <button onClick={() => window.open('/croquis', '_blank')} style={btn}>신청 페이지 열기</button>
           <button onClick={() => navigator.clipboard?.writeText('https://2hosunstudio.vercel.app/croquis').then(() => alert('링크를 복사했어요'))} style={btn}>링크 복사</button>
@@ -99,7 +106,7 @@ export default function AdminCroquisPage() {
             )
           })}
         </div>
-        </>}
+        </div>}
       </div>
     </>
   )

@@ -80,7 +80,7 @@ export default function LivePanel() {
   const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
 
   if (!live.is_open) return (
-    <div className="p-card" style={{ padding: 16, display: 'grid', gap: 12 }}>
+    <div className="p-card cq-narrow" style={{ padding: 16, display: 'grid', gap: 12 }}>
       <h2 style={h2}>수업 열기</h2>
       <label style={{ fontSize: 13, fontWeight: 800 }}>회차
         <select value={live.session} onChange={e => setLive({ ...live, session: Number(e.target.value) })} style={{ ...field, marginTop: 4 }}>
@@ -110,13 +110,13 @@ export default function LivePanel() {
   )
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div className={live.source === 'screen' ? 'cq-live' : 'cq-live cq-two'}>
       {live.source === 'screen' && (
         <div className="p-card" style={{ padding: 16, display: 'grid', gap: 10 }}>
           <div role="status" style={{ fontSize: 14, fontWeight: 900, color: cast.state === 'on' ? '#1d6b3f' : cast.state === 'lost' ? '#c0392b' : 'var(--td)' }}>
             {{ idle: '화면이 꺼져 있어요', connecting: '연결하는 중', on: '방송 중이에요', lost: '연결이 끊겼어요' }[cast.state]}
           </div>
-          {cast.preview && <video ref={el => { if (el && el.srcObject !== cast.preview) el.srcObject = cast.preview }} autoPlay muted playsInline style={{ width: '100%', maxHeight: 200, background: '#141210', borderRadius: 8 }} />}
+          {cast.preview && <video ref={el => { if (el && el.srcObject !== cast.preview) el.srcObject = cast.preview }} autoPlay muted playsInline className="cq-prev" />}
           {cast.state === 'idle' && canScreen && <button onClick={() => cast.start('screen')} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>화면 보여주기</button>}
           {cast.state === 'idle' && <button onClick={() => cast.start('camera')} style={{ ...btn, padding: 16, fontSize: 16, ...(canScreen ? {} : { background: '#FF4B1F', color: '#141210', border: 'none' }) }}>카메라로 보여주기</button>}
           {cast.state === 'lost' && <button onClick={cast.retry} style={{ ...btn, padding: 16, fontSize: 16, background: '#FF4B1F', color: '#141210', border: 'none' }}>다시 연결</button>}
@@ -156,7 +156,7 @@ export default function LivePanel() {
         </div>
         {msgs.length > 0 && <p style={{ ...hint, margin: '10px 0 0' }}>답한 말은 누르면 흐려집니다.</p>}
       </div>
-      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { cast.stop(); save({ is_open: false, pub_session: null }) } }} style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
+      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { cast.stop(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
     </div>
   )
 }

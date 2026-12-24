@@ -996,3 +996,15 @@ html[data-skin='castle'] .cal-day-booked .cal-av-dot { display: none; }
 html[data-skin='castle'] .cal-day img { display: none; }
 html[data-skin='castle'] .cal-num--small { font-size: 15px !important; margin-top: 0 !important; }
 html[data-skin='castle'] .cal-day-booked .cal-num--small, html[data-skin='castle'] .cal-day-booked .cal-num { margin-top: -6px !important; }
+
+/* 온라인 크로키 관리자 — 컴퓨터에서는 좁은 휴대폰 틀을 넓혀 수업 진행 화면을 가로로 편다 */
+.cq-prev { width: 100%; max-height: 200px; background: #141210; border-radius: 8px; }
+.cq-live { display: grid; gap: 12px; }
+@media (min-width: 900px) {
+  .app-shell.cq-wide { max-width: 1240px; }
+  .cq-narrow { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .cq-live { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+  .cq-live > .cq-end { grid-column: 1 / -1; justify-self: end; min-width: 220px; }
+  .cq-prev { max-height: 46vh; }
+  .cq-live.cq-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
