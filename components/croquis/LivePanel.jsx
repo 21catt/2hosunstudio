@@ -1,6 +1,7 @@
 'use client'
 // 수업 진행 — 방송 주소를 넣고 열면 수강생 화면이 열린다. 순서를 누르면 바늘과 남은 시간이 함께 바뀐다.
 import { useState, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL, youtubeId } from '../../lib/croquis'
 import { btn, field, h2, hint } from './ui'
@@ -35,6 +36,9 @@ export default function LivePanel() {
   }, [])
   const cast = useBroadcast(onPublished, onStopped)
   // 휴대폰 브라우저는 화면 공유가 없다(이 패널은 로그인 뒤 브라우저에서만 그려진다)
+  const [canPip] = useState(() => typeof window !== 'undefined' && 'documentPictureInPicture' in window)
+  const [pip, setPip] = useState(null)
+  useEffect(() => () => pip?.close(), [pip])
   const [canScreen] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia)
 
   const since = live?.is_open ? live.opened_at : null
@@ -78,6 +82,18 @@ export default function LivePanel() {
   const cur = CROQUIS_STEPS[live.step] || CROQUIS_STEPS[0]
   const left = Math.max(0, cur.min * 60 - Math.floor((Math.max(now, Date.parse(live.step_at)) - Date.parse(live.step_at)) / 1000))
   const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
+
+  // 작은 창 — 다른 프로그램에서 그리는 동안에도 들어온 말이 보이게, 항상 위에 뜨는 창에 띄운다(크롬·엣지)
+  async function openPip() {
+    try {
+      const w = await window.documentPictureInPicture.requestWindow({ width: 340, height: 440 })
+      w.document.title = '들어온 말'
+      w.document.documentElement.lang = 'ko'
+      w.document.body.style.cssText = 'margin:0;background:#141210;color:#F7F7F5;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
+      w.addEventListener('pagehide', () => setPip(null))
+      setPip(w)
+    } catch { alert('작은 창을 열지 못했어요. 크롬에서 다시 눌러 주세요.') }
+  }
 
   if (!live.is_open) return (
     <div className="p-card cq-narrow" style={{ padding: 16, display: 'grid', gap: 12 }}>
@@ -147,7 +163,11 @@ export default function LivePanel() {
         </div>
       </div>
       <div className="p-card" style={{ padding: 16 }}>
-        <h2 style={h2}>들어온 말</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <h2 style={h2}>들어온 말</h2>
+          {canPip && <button onClick={() => pip ? pip.close() : openPip()} aria-pressed={!!pip} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>{pip ? '작은 창 닫기' : '작은 창으로 띄우기'}</button>}
+        </div>
+        {canPip && !pip && <p style={{ ...hint, margin: '0 0 8px' }}>그리는 프로그램 위에 항상 떠 있는 창입니다.</p>}
         {msgs.length === 0 && <p style={{ ...hint, margin: 0 }}>아직 없어요.</p>}
         <div style={{ display: 'grid', gap: 6 }}>
           {msgs.map(m => (
@@ -156,7 +176,23 @@ export default function LivePanel() {
         </div>
         {msgs.length > 0 && <p style={{ ...hint, margin: '10px 0 0' }}>답한 말은 누르면 흐려집니다.</p>}
       </div>
-      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { cast.stop(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
+      {pip && createPortal(
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', boxSizing: 'border-box' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '10px 12px', background: '#FF4B1F', color: '#141210' }}>
+            <b style={{ fontSize: 16 }}>{CROQUIS_STEPS[live.step]?.name}</b>
+            <b role="timer" style={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{mmss}</b>
+          </div>
+          <div aria-live="polite" style={{ flex: 1, overflowY: 'auto', padding: 10, display: 'grid', gap: 6, alignContent: 'start' }}>
+            {msgs.length === 0 && <p style={{ margin: 0, fontSize: 14, opacity: 0.7 }}>아직 들어온 말이 없어요.</p>}
+            {msgs.map(m => (
+              <button key={m.id} aria-pressed={m.done} onClick={() => done(m)} style={{ textAlign: 'left', font: 'inherit', fontSize: 16, lineHeight: 1.45, padding: '8px 10px', border: 0, borderRadius: 6, background: '#2a2724', color: '#F7F7F5', cursor: 'pointer', opacity: m.done ? 0.4 : 1, overflowWrap: 'anywhere' }}>
+                <b style={{ color: '#FFC42E' }}>{m.name}</b> {m.body}
+              </button>
+            ))}
+          </div>
+          {live.step < CROQUIS_STEPS.length - 1 && <button disabled={busy} onClick={() => save({ step: live.step + 1, step_at: new Date().toISOString() })} style={{ font: 'inherit', fontSize: 15, fontWeight: 800, padding: 12, border: 0, background: '#F7F7F5', color: '#141210', cursor: 'pointer' }}>다음: {CROQUIS_STEPS[live.step + 1].name}</button>}
+        </div>, pip.document.body)}
+      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { pip?.close(); cast.stop(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
     </div>
   )
 }
