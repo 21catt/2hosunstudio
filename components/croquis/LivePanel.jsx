@@ -47,7 +47,7 @@ export default function LivePanel() {
   useEffect(() => {
     if (!since) return
     const t = setTimeout(loadMsgs, 0)
-    const iv = setInterval(loadMsgs, 4000)
+    const iv = setInterval(loadMsgs, 1500) // 들어온 말은 바로 보이게 자주 확인한다
     return () => { clearTimeout(t); clearInterval(iv) }
   }, [since, loadMsgs])
 
