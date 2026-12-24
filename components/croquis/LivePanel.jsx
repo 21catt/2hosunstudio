@@ -39,6 +39,8 @@ export default function LivePanel() {
   // 휴대폰 브라우저는 화면 공유가 없다(이 패널은 로그인 뒤 브라우저에서만 그려진다)
   const [canPip] = useState(() => typeof window !== 'undefined' && 'documentPictureInPicture' in window)
   const [pip, setPip] = useState(null)
+  const [pipKind, setPipKind] = useState('mini')
+  const [endAsk, setEndAsk] = useState(false)
   useEffect(() => () => pip?.close(), [pip])
   const [canScreen] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia)
 
@@ -96,13 +98,15 @@ export default function LivePanel() {
   const mmss = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`
 
   // 작은 창 — 다른 프로그램에서 그리는 동안에도 들어온 말이 보이게, 항상 위에 뜨는 창에 띄운다(크롬·엣지)
-  async function openPip() {
+  // kind: 'mini' = 들어온 말만 보는 작은 창, 'panel' = 대화·손든 사람·화면 끄기까지 있는 세로 진행 창. 한 번에 하나만 뜬다.
+  async function openPip(kind = 'mini') {
     try {
-      const w = await window.documentPictureInPicture.requestWindow({ width: 340, height: 440 })
-      w.document.title = '들어온 말'
+      const w = await window.documentPictureInPicture.requestWindow(kind === 'panel' ? { width: 300, height: 680 } : { width: 340, height: 440 })
+      w.document.title = kind === 'panel' ? '수업 진행' : '들어온 말'
       w.document.documentElement.lang = 'ko'
       w.document.body.style.cssText = 'margin:0;background:#141210;color:#F7F7F5;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'
-      w.addEventListener('pagehide', () => setPip(null))
+      w.addEventListener('pagehide', () => { setPip(null); setEndAsk(false) })
+      setPipKind(kind)
       setPip(w)
     } catch { alert('작은 창을 열지 못했어요. 크롬에서 다시 눌러 주세요.') }
   }
@@ -197,8 +201,9 @@ export default function LivePanel() {
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <h2 style={h2}>들어온 말</h2>
-          {canPip && <button onClick={() => pip ? pip.close() : openPip()} aria-pressed={!!pip} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>{pip ? '작은 창 닫기' : '작은 창으로 띄우기'}</button>}
+          {canPip && <button onClick={() => pip ? pip.close() : openPip('mini')} aria-pressed={!!pip} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>{pip ? '창 닫기' : '작은 창으로 띄우기'}</button>}
         </div>
+        {canPip && !pip && <button onClick={() => openPip('panel')} style={{ ...btn, width: '100%', padding: '10px 12px', fontSize: 13, margin: '8px 0', background: 'var(--td)', color: 'var(--surf)' }}>진행 창 띄우기 (대화 · 손든 사람 · 화면 끄기)</button>}
         {canPip && !pip && <p style={{ ...hint, margin: '0 0 8px' }}>그리는 프로그램 위에 항상 떠 있는 창입니다.</p>}
         {msgs.length === 0 && <p style={{ ...hint, margin: 0 }}>아직 없어요.</p>}
         <div style={{ display: 'grid', gap: 6 }}>
@@ -208,7 +213,7 @@ export default function LivePanel() {
         </div>
         {msgs.length > 0 && <p style={{ ...hint, margin: '10px 0 0' }}>답한 말은 누르면 흐려집니다.</p>}
       </div>
-      {pip && createPortal(
+      {pip && pipKind === 'mini' && createPortal(
         <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '10px 12px', background: '#FF4B1F', color: '#141210' }}>
             <b style={{ fontSize: 16 }}>{CROQUIS_STEPS[live.step]?.name}</b>
@@ -236,6 +241,56 @@ export default function LivePanel() {
             ))}
           </div>
           {live.step < CROQUIS_STEPS.length - 1 && <button disabled={busy} onClick={() => save({ step: live.step + 1, step_at: new Date().toISOString() })} style={{ font: 'inherit', fontSize: 15, fontWeight: 800, padding: 12, border: 0, background: '#F7F7F5', color: '#141210', cursor: 'pointer' }}>다음: {CROQUIS_STEPS[live.step + 1].name}</button>}
+        </div>, pip.document.body)}
+      {pip && pipKind === 'panel' && createPortal(
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', boxSizing: 'border-box', fontSize: 15 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '10px 12px', background: '#FF4B1F', color: '#141210' }}>
+            <b style={{ fontSize: 16 }}>{CROQUIS_STEPS[live.step]?.name}</b>
+            <b role="timer" style={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{mmss}</b>
+          </div>
+          <div role="status" style={{ padding: '6px 12px', fontSize: 13, fontWeight: 700, background: '#2a2724' }}>
+            {live.source !== 'screen' ? '유튜브로 방송 중' : cast.state === 'on' ? `방송 중 · 마이크 ${cast.micOn ? '켜짐' : '꺼짐'}` : cast.state === 'idle' ? '화면이 꺼져 있어요' : cast.state === 'lost' ? '연결이 끊겼어요' : '연결하는 중'}
+          </div>
+          <div style={{ padding: 10, display: 'grid', gap: 6, borderBottom: '1px solid #3a3531' }}>
+            <b style={{ fontSize: 13, color: '#FFC42E' }}>손든 사람{hand.hands.length > 0 && ` ${hand.hands.length}`}</b>
+            {hand.hands.length === 0 && <span style={{ fontSize: 13, opacity: 0.6 }}>없어요</span>}
+            {hand.hands.map(h => (
+              <div key={h.id} style={{ display: 'grid', gap: 6, padding: 8, borderRadius: 6, background: h.state === 'speaking' ? '#FFC42E' : '#2a2724', color: h.state === 'speaking' ? '#141210' : '#F7F7F5' }}>
+                <b style={{ overflowWrap: 'anywhere' }}>{h.name}{h.state === 'speaking' && <span style={{ fontWeight: 600 }}> · {h.pub_session ? '말하는 중' : '마이크 켜는 중'}</span>}</b>
+                {h.state === 'speaking'
+                  ? <button onClick={() => hand.end(h)} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: '9px 8px', background: '#141210', color: '#F7F7F5' }}>발언 끄기</button>
+                  : <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 6 }}>
+                      <button onClick={() => hand.grant(h)} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: '9px 8px', background: '#FF4B1F', color: '#141210' }}>발언권 주기</button>
+                      <button onClick={() => hand.end(h)} aria-label={`${h.name} 손 내리기`} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: '9px 12px', background: '#F7F7F5', color: '#141210' }}>내리기</button>
+                    </div>}
+              </div>
+            ))}
+          </div>
+          <b style={{ padding: '10px 12px 0', fontSize: 13, color: '#46C8D2' }}>대화</b>
+          <div aria-live="polite" style={{ flex: 1, minHeight: 80, overflowY: 'auto', padding: 10, display: 'grid', gap: 6, alignContent: 'start' }}>
+            {msgs.length === 0 && <span style={{ fontSize: 13, opacity: 0.6 }}>아직 들어온 말이 없어요</span>}
+            {msgs.map(m => (
+              <button key={m.id} aria-pressed={m.done} onClick={() => done(m)} style={{ textAlign: 'left', font: 'inherit', fontSize: 15, lineHeight: 1.45, padding: '8px 10px', border: 0, borderRadius: 6, background: '#2a2724', color: '#F7F7F5', cursor: 'pointer', opacity: m.done ? 0.4 : 1, overflowWrap: 'anywhere' }}>
+                <b style={{ color: '#FFC42E' }}>{m.name}</b> {m.body}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'grid', gap: 6, padding: 10, borderTop: '1px solid #3a3531' }}>
+            {live.step < CROQUIS_STEPS.length - 1 && <button disabled={busy} onClick={() => save({ step: live.step + 1, step_at: new Date().toISOString() })} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: '#F7F7F5', color: '#141210' }}>다음: {CROQUIS_STEPS[live.step + 1].name}</button>}
+            {live.source === 'screen' && cast.state !== 'idle' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                <button aria-pressed={cast.micOn} onClick={cast.toggleMic} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: cast.micOn ? '#2a2724' : '#FFC42E', color: cast.micOn ? '#F7F7F5' : '#141210' }}>{cast.micOn ? '마이크 끄기' : '마이크 켜기'}</button>
+                <button onClick={cast.stop} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: '#2a2724', color: '#F7F7F5' }}>화면 끄기</button>
+              </div>
+            )}
+            {live.source === 'screen' && cast.state === 'idle' && <span style={{ fontSize: 12.5, opacity: 0.7 }}>화면은 진행 화면에서 다시 켤 수 있어요.</span>}
+            {!endAsk
+              ? <button onClick={() => setEndAsk(true)} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: 'transparent', color: '#ff8a73', border: '1px solid #ff8a73' }}>수업 끝내기</button>
+              : <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <button disabled={busy} onClick={() => { setEndAsk(false); pip?.close(); cast.stop(); hand.clear(); save({ is_open: false, pub_session: null }) }} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: '#c0392b', color: '#fff' }}>정말 끝내기</button>
+                  <button onClick={() => setEndAsk(false)} style={{ font: 'inherit', fontWeight: 800, border: 0, borderRadius: 6, cursor: 'pointer', fontSize: 14, padding: 10, background: '#2a2724', color: '#F7F7F5' }}>취소</button>
+                </div>}
+          </div>
         </div>, pip.document.body)}
       <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { pip?.close(); cast.stop(); hand.clear(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
     </div>
