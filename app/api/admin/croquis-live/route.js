@@ -35,6 +35,12 @@ export async function POST(req) {
     return NextResponse.json({ ok: true, sessionId, answer: d.sessionDescription })
   } catch (e) {
     console.error('croquis publish', e)
-    return bad('방송에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요', 502)
+    // 관리자에게만 보이는 화면이라 원인을 그대로 알려 준다(키 값은 담지 않는다)
+    const id = (process.env.CF_REALTIME_APP_ID || '').trim().length
+    const sec = (process.env.CF_REALTIME_APP_SECRET || '').trim().length
+    if (e?.status === 401 || e?.status === 403) return bad(`Cloudflare가 키를 거절했어요. CF_REALTIME_APP_SECRET에 SFU 앱의 토큰이 들어갔는지 확인해 주세요. (지금 들어 있는 길이: 아이디 ${id}자, 시크릿 ${sec}자 · 정상은 32자, 64자)`, 502)
+    if (e?.status === 404) return bad(`Cloudflare에서 앱을 찾지 못했어요. CF_REALTIME_APP_ID를 확인해 주세요. (지금 들어 있는 길이: 아이디 ${id}자, 시크릿 ${sec}자 · 정상은 32자, 64자)`, 502)
+    if (e?.name === 'TimeoutError') return bad('Cloudflare 응답이 늦어요. 잠시 뒤 다시 눌러 주세요', 502)
+    return bad(`방송에 연결하지 못했어요. (원인: ${e?.status || ''} ${e?.detail || e?.message || ''})`.slice(0, 200), 502)
   }
 }
