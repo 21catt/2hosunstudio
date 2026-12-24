@@ -44,7 +44,7 @@ button{font:inherit;font-weight:700;border:0;border-radius:0;background:#141210;
 <script>
 {
 const $ = (i) => document.getElementById(i);
-let pend = [], trial = false, token = null, S = null, off = 0, pc = null, pub = null, retryAt = 0, connecting = false, yt = null, timer = null;
+let dictReset = () => {}, dictStop = () => {}, pend = [], trial = false, token = null, S = null, off = 0, pc = null, pub = null, retryAt = 0, connecting = false, yt = null, timer = null;
 const KEY = 'croquis-live';
 const store = (v) => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch {} };
 const call = async (action, more) => {
@@ -60,7 +60,7 @@ $('jf').addEventListener('submit', async (e) => {
   $('jb').disabled = false;
 });
 function enter() { $('join').hidden = true; $('room').hidden = false; loop(); }
-function leave(msg) { stopTalk(); stopListen(); token = null; store(null); clearTimeout(timer); drop(); $('room').hidden = true; $('join').hidden = false; $('jm').textContent = msg || '다시 들어와 주세요.'; peek(); }
+function leave(msg) { dictStop(); stopTalk(); stopListen(); token = null; store(null); clearTimeout(timer); drop(); $('room').hidden = true; $('join').hidden = false; $('jm').textContent = msg || '다시 들어와 주세요.'; peek(); }
 // 체험 방송 중이면 이름만 받는다
 async function peek() { try { const d = await call('peek'); trial = !!d.trial; } catch { trial = false; } $('tn').hidden = !trial; $('pl').hidden = trial; $('ph').hidden = trial; }
 async function loop() {
@@ -172,7 +172,7 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 $('tf').addEventListener('submit', async (e) => {
   e.preventDefault(); const text = $('tx').value.trim(); if (!text) return;
   // 누르자마자 칸을 비우고 화면에 띄운 다음 보낸다. 못 보내면 글을 칸에 되돌린다.
-  $('sm').textContent = ''; $('tx').value = '';
+  $('sm').textContent = ''; $('tx').value = ''; dictReset();
   const mine = { name: S ? S.name : '', body: text, at: Date.now() };
   if (S && S.open) { pend.push(mine); draw(); $('msgs').scrollTop = $('msgs').scrollHeight; }
   const fail = (msg) => { pend = pend.filter((q) => q !== mine); if (S && S.open) draw(); if (!$('tx').value) $('tx').value = text; $('sm').textContent = msg; };
@@ -242,19 +242,33 @@ $('hm').addEventListener('click', async () => {
 // 말하기 — 말을 하면 글로 받아 적는다(브라우저 기능, 지원하는 브라우저에서만 버튼이 보인다). 보내는 것은 직접 누른다.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
-  let rec = null, vol = 1;
-  const done = () => { if (!rec) return; rec = null; $('vd').volume = vol; $('vc').textContent = '말로 쓰기'; $('vc').setAttribute('aria-pressed', 'false'); };
+  // 한 번 켜면 직접 끌 때까지 이어진다 — 말이 잠깐 끊겨 브라우저가 멈춰도 다시 듣고, 보낸 뒤에도 계속 듣는다
+  let on = false, rec = null, base = '', quick = 0, at = 0;
+  const show = () => { $('vc').textContent = on ? '듣는 중' : '말로 쓰기'; $('vc').setAttribute('aria-pressed', on ? 'true' : 'false'); };
+  const off = (msg) => { on = false; const r = rec; rec = null; if (r) { try { r.abort(); } catch {} } show(); if (msg) $('sm').textContent = msg; };
+  function listenOn() {
+    if (!on || rec) return;
+    const r = new SR(); base = $('tx').value.trim() ? $('tx').value.trim() + ' ' : '';
+    r.lang = 'ko-KR'; r.interimResults = true; r.continuous = true;
+    r.onresult = (e) => { if (rec !== r) return; quick = 0; let t = ''; for (const x of e.results) t += x[0].transcript; $('tx').value = (base + t).slice(0, 200); };
+    r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') off('마이크를 허용해야 말로 쓸 수 있습니다.'); else if (e.error === 'audio-capture') off('마이크를 찾지 못했습니다.'); };
+    r.onend = () => {
+      if (rec !== r) return; rec = null;
+      if (!on) return;
+      // 바로바로 끝나기만 하면(지원이 안 되거나 연결 문제) 무한히 되풀이하지 않고 끈다
+      quick = Date.now() - at < 1500 ? quick + 1 : 0;
+      if (quick >= 5) return off('받아 적기가 자꾸 끊깁니다. 글로 적어 주세요.');
+      setTimeout(listenOn, 250);
+    };
+    try { r.start(); rec = r; at = Date.now(); } catch { setTimeout(() => { if (on && !rec) listenOn(); }, 500); }
+  }
+  // 보낸 뒤에는 지금까지 받아 적은 것을 버리고 빈 칸에서 다시 듣는다
+  dictReset = () => { if (!on) return; const r = rec; rec = null; if (r) { try { r.abort(); } catch {} } setTimeout(listenOn, 150); };
+  dictStop = () => off();
   $('vc').hidden = false;
   $('vc').addEventListener('click', () => {
-    if (rec) { rec.stop(); return; }
-    const r = new SR(), base = $('tx').value ? $('tx').value.trim() + ' ' : '';
-    r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false;
-    r.onresult = (e) => { let t = ''; for (const x of e.results) t += x[0].transcript; $('tx').value = (base + t).slice(0, 200); };
-    r.onerror = (e) => { $('sm').textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '마이크를 허용해야 말로 쓸 수 있습니다.' : e.error === 'no-speech' ? '말소리를 듣지 못했습니다.' : '받아 적지 못했습니다. 글로 적어 주세요.'; };
-    r.onend = done;
-    try { r.start(); } catch { return; }
-    // 선생님 목소리가 같이 적히지 않게 받아 적는 동안 수업 소리를 줄인다
-    rec = r; vol = $('vd').volume; $('vd').volume = Math.min(vol, 0.08); $('sm').textContent = ''; $('vc').textContent = '듣는 중'; $('vc').setAttribute('aria-pressed', 'true');
+    if (on) return off();
+    on = true; quick = 0; $('sm').textContent = '이어폰을 쓰면 선생님 목소리가 섞여 적히지 않습니다.'; show(); listenOn();
   });
 }
 fetch('/api/croquis').then((r) => r.json()).then((d) => { if (!d.hero) return; const im = new Image(); im.alt = ''; im.style.cssText = 'position:absolute;inset:4% 0;width:100%;height:92%;object-fit:contain;mix-blend-mode:multiply'; im.onload = () => { $('fig').style.display = 'none'; $('fig').closest('svg').after(im); }; im.src = d.hero; }).catch(() => {});
