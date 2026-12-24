@@ -48,6 +48,15 @@ export default function LivePanel() {
       .order('created_at', { ascending: false }).limit(50)
     if (data) setMsgs(data)
   }, [since])
+  // 새 말이 들어오면 Supabase가 바로 알려 준다 — 진행 화면이 다른 프로그램 뒤에 가려져 있어도 늦지 않게.
+  // (아래 1.5초 확인은 알림이 끊겼을 때를 위한 예비)
+  useEffect(() => {
+    if (!since) return
+    const ch = supabase.channel('croquis-messages')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'croquis_messages' }, () => loadMsgs())
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [since, loadMsgs])
   useEffect(() => {
     if (!since) return
     const t = setTimeout(loadMsgs, 0)
