@@ -24,6 +24,8 @@ async function applyQuality(sender, track, key) {
   const p = sender.getParameters()
   if (!p.encodings?.length) p.encodings = [{}]
   Object.assign(p.encodings[0], { maxBitrate: q.bitrate, maxFramerate: q.fps, scaleResolutionDownBy: Math.max(1, h / q.height) })
+  // 회선이 빠듯할 때 장수만 떨어뜨리지 않고 해상도와 나눠서 줄인다 — 붓질이 뚝뚝 끊겨 보이지 않게
+  p.degradationPreference = 'balanced'
   await sender.setParameters(p).catch(() => {})
 }
 
