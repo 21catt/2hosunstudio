@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
-import { sfu, sfuReady, SFU_TRACKS } from '../../../../lib/croquisSfu'
+import { sfu, sfuReady, SFU_TRACKS, SFU_TALK } from '../../../../lib/croquisSfu'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +24,25 @@ export async function POST(req) {
   if (!(await requireOwner(req))) return bad('관리자만 방송할 수 있어요', 403)
   if (!sfuReady()) return bad('방송 연결 키가 아직 없어요', 503)
   const b = await req.json().catch(() => null)
+  // 발언을 허락한 수강생의 목소리를 선생님이 듣는다
+  if (b?.action === 'listen') {
+    const { data: hands } = await supabaseAdmin.from('croquis_hands').select('*')
+    const sp = (hands || []).find(h => h.state === 'speaking' && h.pub_session)
+    if (!sp) return bad('지금 말하는 사람이 없어요', 409)
+    try {
+      const { sessionId } = await sfu('POST', '/sessions/new')
+      const d = await sfu('POST', `/sessions/${sessionId}/tracks/new`, { tracks: [{ location: 'remote', sessionId: sp.pub_session, trackName: SFU_TALK }] })
+      if (!d.sessionDescription || (d.tracks || []).some(t => t.errorCode)) return bad('아직 마이크가 켜지지 않았어요', 409)
+      return NextResponse.json({ ok: true, offer: d.sessionDescription, sessionId })
+    } catch (e) { console.error('croquis teacher listen', e); return bad('수강생 소리에 연결하지 못했어요', 502) }
+  }
+  if (b?.action === 'answer') {
+    if (typeof b.sessionId !== 'string' || !/^[\w-]+$/.test(b.sessionId) || typeof b.sdp !== 'string') return bad('다시 연결해 주세요')
+    try {
+      await sfu('PUT', `/sessions/${b.sessionId}/renegotiate`, { sessionDescription: { type: 'answer', sdp: b.sdp } })
+      return NextResponse.json({ ok: true })
+    } catch (e) { console.error('croquis teacher answer', e); return bad('수강생 소리에 연결하지 못했어요', 502) }
+  }
   const tracks = Array.isArray(b?.tracks) ? b.tracks.filter(t => SFU_TRACKS.includes(t?.trackName) && t?.mid != null) : []
   if (typeof b?.sdp !== 'string' || !tracks.length) return bad('방송 정보를 읽지 못했어요')
   try {

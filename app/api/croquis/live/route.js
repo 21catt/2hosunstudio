@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin'
-import { sfu, sfuReady, SFU_TRACKS } from '../../../../lib/croquisSfu'
+import { sfu, sfuReady, SFU_TRACKS, SFU_TALK } from '../../../../lib/croquisSfu'
 import { CROQUIS_TERM, CROQUIS_SLOTS, CROQUIS_SESSIONS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL } from '../../../../lib/croquis'
 
 export const dynamic = 'force-dynamic'
@@ -93,6 +93,46 @@ export async function POST(req) {
   }
 
   // 방송 보기 — 1) watch: 연결 제안을 받는다  2) answer: 수강생 브라우저의 답을 돌려준다
+  // 손들기 — 손을 들고 내리는 것은 누구나, 말하는 것은 선생님이 허락한 한 사람만
+  const getHands = async () => (await supabaseAdmin.from('croquis_hands').select('*')).data || []
+  if (b.action === 'hand') {
+    if (!live?.is_open) return bad('수업이 열려 있지 않습니다.', 409)
+    if (over(`hand:${id}`, 12, 60000)) return bad('잠시 뒤 다시 눌러 주세요.', 429)
+    if (b.on) {
+      if (!(await getHands()).some(h => h.id === id)) {
+        const { error } = await supabaseAdmin.from('croquis_hands').insert({ id, name: me.name })
+        if (error) { console.error('croquis hand', error); return bad('지금은 손을 들 수 없습니다.', 500) }
+      }
+    } else await supabaseAdmin.from('croquis_hands').delete().eq('id', id)
+    return NextResponse.json({ ok: true })
+  }
+  if (b.action === 'speak') {
+    if (!sfuReady()) return bad('지금은 말할 수 없습니다.', 503)
+    if (!live?.is_open || (await getHands()).find(h => h.id === id)?.state !== 'speaking') return bad('아직 발언이 허락되지 않았습니다.', 403)
+    if (typeof b.sdp !== 'string' || b.mid == null) return bad('다시 눌러 주세요.')
+    if (over(`speak:${id}`, 6, 60000)) return bad('잠시 뒤 다시 눌러 주세요.', 429)
+    try {
+      const { sessionId } = await sfu('POST', '/sessions/new')
+      const d = await sfu('POST', `/sessions/${sessionId}/tracks/new`, {
+        sessionDescription: { type: 'offer', sdp: b.sdp },
+        tracks: [{ location: 'local', mid: String(b.mid), trackName: SFU_TALK }],
+      })
+      await supabaseAdmin.from('croquis_hands').update({ pub_session: sessionId }).eq('id', id).eq('state', 'speaking')
+      return NextResponse.json({ ok: true, answer: d.sessionDescription })
+    } catch (e) { console.error('croquis speak', e); return bad('마이크를 연결하지 못했습니다.', 502) }
+  }
+  if (b.action === 'listen') {
+    const sp = live?.is_open ? (await getHands()).find(h => h.state === 'speaking' && h.pub_session && h.id !== id) : null
+    if (!sp) return bad('지금 말하는 사람이 없습니다.', 409)
+    if (over(`listen:${id}`, 12, 60000)) return bad('잠시 뒤 다시 연결합니다.', 429)
+    try {
+      const { sessionId } = await sfu('POST', '/sessions/new')
+      const d = await sfu('POST', `/sessions/${sessionId}/tracks/new`, { tracks: [{ location: 'remote', sessionId: sp.pub_session, trackName: SFU_TALK }] })
+      if (!d.sessionDescription || (d.tracks || []).some(t => t.errorCode)) return bad('지금 말하는 사람이 없습니다.', 409)
+      return NextResponse.json({ ok: true, offer: d.sessionDescription, handle: `${sessionId}.${sign(`${id}:${sessionId}`)}` })
+    } catch (e) { console.error('croquis listen', e); return bad('소리에 연결하지 못했습니다.', 502) }
+  }
+
   if (b.action === 'watch') {
     if (!live?.is_open || live.source !== 'screen' || !live.pub_session) return bad('아직 화면이 켜지지 않았습니다.', 409)
     if (over(`watch:${id}`, 12, 60000)) return bad('잠시 뒤 다시 연결합니다.', 429)
@@ -116,6 +156,8 @@ export async function POST(req) {
   }
 
   if (!live?.is_open) return NextResponse.json({ ok: true, open: false, name: me.name })
+  const hands = await getHands()
+  const talker = hands.find(h => h.state === 'speaking' && h.pub_session && h.id !== id)
   const { data: msgs } = await supabaseAdmin.from('croquis_messages').select('id, name, body')
     .gte('created_at', live.opened_at || live.step_at).order('created_at', { ascending: false }).limit(20)
   return NextResponse.json({
@@ -125,5 +167,8 @@ export async function POST(req) {
     pub: live.source === 'screen' && live.pub_session && sfuReady() ? sign(live.pub_session).slice(0, 12) : null,
     steps: CROQUIS_STEPS, step: live.step, stepAt: Date.parse(live.step_at),
     msgs: (msgs || []).reverse(),
+    // 손들기: 내 상태(raised·speaking)와, 지금 말하고 있는 다른 사람
+    canTalk: sfuReady(), hand: hands.find(h => h.id === id)?.state || null,
+    talk: talker ? { name: talker.name, key: sign(talker.pub_session).slice(0, 12) } : null,
   })
 }

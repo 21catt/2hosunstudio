@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL, youtubeId } from '../../lib/croquis'
 import { btn, field, h2, hint } from './ui'
 import { useBroadcast, QUALITY } from './useBroadcast'
+import { useHands } from './useHands'
 
 export default function LivePanel() {
   const [live, setLive] = useState(null)
@@ -42,6 +43,7 @@ export default function LivePanel() {
   const [canScreen] = useState(() => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia)
 
   const since = live?.is_open ? live.opened_at : null
+  const hand = useHands(!!live?.is_open)
   const loadMsgs = useCallback(async () => {
     if (!since) return
     const { data } = await supabase.from('croquis_messages').select('*').gte('created_at', since)
@@ -78,6 +80,7 @@ export default function LivePanel() {
     if (yt && !id) { alert('유튜브 라이브 주소를 확인해 주세요.'); return }
     const at = new Date().toISOString()
     setMsgs([])
+    await hand.clear()
     await save({ is_open: true, source: live.source, video_id: id, pub_session: null, step: 0, step_at: at, opened_at: at, session: live.session, slot: live.slot })
   }
   async function done(m) {
@@ -179,6 +182,19 @@ export default function LivePanel() {
         </div>
       </div>
       <div className="p-card" style={{ padding: 16 }}>
+        {!hand.missing && hand.hands.length > 0 && (
+          <div style={{ display: 'grid', gap: 6, marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid var(--g1)' }}>
+            <h2 style={h2}>손든 사람</h2>
+            {hand.hands.map(h => (
+              <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+                <b style={{ flex: 1, overflowWrap: 'anywhere' }}>{h.name}{h.state === 'speaking' && <span style={{ fontWeight: 600 }}> · {h.pub_session ? '말하는 중' : '마이크 켜는 중'}</span>}</b>
+                {h.state === 'speaking'
+                  ? <button onClick={() => hand.end(h)} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>발언 끝내기</button>
+                  : <><button onClick={() => hand.grant(h)} style={{ ...btn, padding: '8px 12px', fontSize: 12.5, background: '#FF4B1F', color: '#141210', border: 'none' }}>말하게 하기</button><button onClick={() => hand.end(h)} aria-label={`${h.name} 손 내리기`} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>내리기</button></>}
+              </div>
+            ))}
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <h2 style={h2}>들어온 말</h2>
           {canPip && <button onClick={() => pip ? pip.close() : openPip()} aria-pressed={!!pip} style={{ ...btn, padding: '8px 12px', fontSize: 12.5 }}>{pip ? '작은 창 닫기' : '작은 창으로 띄우기'}</button>}
@@ -198,6 +214,19 @@ export default function LivePanel() {
             <b style={{ fontSize: 16 }}>{CROQUIS_STEPS[live.step]?.name}</b>
             <b role="timer" style={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{mmss}</b>
           </div>
+          {!hand.missing && hand.hands.length > 0 && (
+          <div style={{ display: 'grid', gap: 6, padding: 10, background: '#FFC42E', color: '#141210' }}>
+            <h2 style={{ margin: 0, fontSize: 14 }}>손든 사람</h2>
+            {hand.hands.map(h => (
+              <div key={h.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 16 }}>
+                <b style={{ flex: 1, overflowWrap: 'anywhere' }}>{h.name}{h.state === 'speaking' && <span style={{ fontWeight: 600 }}> · {h.pub_session ? '말하는 중' : '마이크 켜는 중'}</span>}</b>
+                {h.state === 'speaking'
+                  ? <button onClick={() => hand.end(h)} style={{ font: 'inherit', fontSize: 14, fontWeight: 800, padding: '8px 10px', border: 0, borderRadius: 6, cursor: 'pointer', background: '#F7F7F5', color: '#141210' }}>발언 끝내기</button>
+                  : <><button onClick={() => hand.grant(h)} style={{ font: 'inherit', fontSize: 14, fontWeight: 800, padding: '8px 10px', border: 0, borderRadius: 6, cursor: 'pointer', background: '#141210', color: '#F7F7F5' }}>말하게 하기</button><button onClick={() => hand.end(h)} aria-label={`${h.name} 손 내리기`} style={{ font: 'inherit', fontSize: 14, fontWeight: 800, padding: '8px 10px', border: 0, borderRadius: 6, cursor: 'pointer', background: '#F7F7F5', color: '#141210' }}>내리기</button></>}
+              </div>
+            ))}
+          </div>
+        )}
           <div aria-live="polite" style={{ flex: 1, overflowY: 'auto', padding: 10, display: 'grid', gap: 6, alignContent: 'start' }}>
             {msgs.length === 0 && <p style={{ margin: 0, fontSize: 14, opacity: 0.7 }}>아직 들어온 말이 없어요.</p>}
             {msgs.map(m => (
@@ -208,7 +237,7 @@ export default function LivePanel() {
           </div>
           {live.step < CROQUIS_STEPS.length - 1 && <button disabled={busy} onClick={() => save({ step: live.step + 1, step_at: new Date().toISOString() })} style={{ font: 'inherit', fontSize: 15, fontWeight: 800, padding: 12, border: 0, background: '#F7F7F5', color: '#141210', cursor: 'pointer' }}>다음: {CROQUIS_STEPS[live.step + 1].name}</button>}
         </div>, pip.document.body)}
-      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { pip?.close(); cast.stop(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
+      <button disabled={busy} onClick={() => { if (confirm('수업을 끝낼까요? 수강생 화면이 닫혀요.')) { pip?.close(); cast.stop(); hand.clear(); save({ is_open: false, pub_session: null }) } }} className="cq-end" style={{ ...btn, padding: 15, color: '#c0392b' }}>수업 끝내기</button>
     </div>
   )
 }

@@ -26,7 +26,7 @@ button{font:inherit;font-weight:700;border:0;border-radius:0;background:#141210;
 #side{display:flex;flex-direction:column;gap:8px;min-width:0}
 #info{background:#FF4B1F;padding:18px 20px 20px;display:grid;gap:10px}#info h2{font-size:32px}.tag{justify-self:start;padding:3px 12px;background:#141210;color:#F7F7F5;font-weight:700}
 #ctl{display:flex;gap:10px;align-items:center}#ctl button{white-space:nowrap;flex:none}#ctl input{padding:0;min-height:44px;background:none;accent-color:#141210}
-#talk{flex:1;background:#46C8D2;padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;min-height:260px}#talk h2{font-size:26px}#msgs{flex:1 1 0;min-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}#msgs p{overflow-wrap:anywhere}#talk form{display:flex;gap:8px}#talk form input{flex:1;min-width:0}#talk form button{flex:none;white-space:nowrap}#vc{background:#F7F7F5;color:#141210}#vc[aria-pressed=true]{background:#FF4B1F}#sm{font-size:15px;font-weight:700}
+#talk{flex:1;background:#46C8D2;padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;min-height:260px}#talk h2{font-size:26px}#msgs{flex:1 1 0;min-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}#msgs p{overflow-wrap:anywhere}#talk form{display:flex;gap:8px}#hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#hd[hidden]{display:none}#hd button{min-height:44px;padding:0 16px;font:inherit;font-weight:700;border:0;cursor:pointer;background:#141210;color:#F7F7F5}#hd button[hidden]{display:none}#hd #hm{background:#FF4B1F;color:#141210}#hs{flex:1 1 100%;margin:0;font-size:15px;font-weight:700;min-height:1.4em}#talk form input{flex:1;min-width:0}#talk form button{flex:none;white-space:nowrap}#vc{background:#F7F7F5;color:#141210}#vc[aria-pressed=true]{background:#FF4B1F}#sm{font-size:15px;font-weight:700}
 #dial{padding:6px clamp(12px,3vw,32px) 16px;color:#F7F7F5}#sc{position:relative;padding-top:10px}#sc svg{display:block;width:100%;height:34px}#nd{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#FF4B1F;transition:left .6s}
 #st{display:flex;gap:5px;margin:6px 0 0;padding:0;list-style:none}#st li{min-width:0;padding:8px 4px;background:#3A3733;text-align:center;font-weight:700;font-size:clamp(12px,1.4vw,18px);line-height:1.25}#st li[aria-current]{background:#FF4B1F;color:#141210}
 @media(max-width:820px){#main{grid-template-columns:1fr}#scr{min-height:0;aspect-ratio:4/3;flex:none}#bar h1{font-size:24px}#info h2{font-size:27px}}
@@ -39,7 +39,7 @@ button{font:inherit;font-weight:700;border:0;border-radius:0;background:#141210;
 <main id="room" hidden><div id="main"><section id="left"><div id="bar"><div><h1 id="sn">곧 시작합니다</h1><p id="sd" style="font-weight:700"></p></div><div id="time" class="big" role="timer"></div></div>
 <div id="scr"><svg viewBox="-150 0 860 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M497 307L920 290L920 314ZM494 331L919 350L917 374ZM537 381L908 432L901 463ZM516 395L897 477L891 497ZM482 408L877 536L870 554ZM512 473L844 608L827 637ZM465 466L810 663L797 681ZM480 516L779 704L757 730ZM432 500L729 758L708 777ZM435 544L683 798L668 809ZM404 529L644 826L613 845ZM396 580L572 867L553 876ZM375 594L519 890L487 901ZM352 596L456 910L433 916ZM332 595L400 922L382 925ZM315 631L345 928L330 929ZM294 615L293 930L272 929ZM266 598L216 924L194 921ZM244 567L141 909L118 903ZM223 598L103 898L84 891ZM196 594L41 873L21 864ZM167 589L-22 840L-37 831ZM178 527L-56 818L-81 799ZM157 505L-122 765L-138 749ZM135 503L-158 727L-169 716ZM94 495L-202 674L-222 644ZM77 469L-242 611L-249 598ZM67 445L-260 575L-273 546ZM59 411L-286 512L-295 485ZM94 361L-307 434L-311 416ZM102 337L-315 386L-318 363ZM88 303L-320 303L-320 288ZM99 289L-319 278L-317 245ZM95 256L-310 198L-306 181ZM93 217L-290 119L-284 101ZM120 215L-278 87L-272 70ZM126 180L-243 11L-235 -3ZM130 155L-219 -29L-198 -59ZM126 121L-188 -72L-168 -97ZM123 67L-138 -128L-120 -146ZM165 86L-92 -170L-80 -180ZM190 80L-45 -205L-15 -224ZM205 44L29 -248L43 -254ZM226 57L68 -265L87 -272ZM235 -5L128 -286L145 -290ZM256 -16L179 -298L206 -303ZM294 25L267 -309L301 -310ZM314 -9L320 -310L352 -308ZM330 55L384 -304L403 -301ZM367 -7L450 -292L484 -282ZM379 21L495 -279L526 -267ZM409 23L565 -250L589 -239ZM426 48L623 -219L641 -208ZM459 51L683 -177L696 -167ZM479 73L727 -139L748 -118ZM486 90L755 -111L767 -98ZM495 140L813 -39L822 -25ZM501 157L830 -12L844 12ZM533 183L869 64L876 82ZM538 203L884 102L889 117ZM494 263L906 181L912 213ZM547 282L916 243L919 270Z" fill="#141210"></path><g id="fig" transform="translate(92 52) scale(1.25)"><g fill="none" stroke="#141210" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="5" d="M150 14C152 38 150 52 132 62C112 70 96 74 86 92C72 120 68 160 72 206M192 14C192 42 198 58 216 70C236 80 250 88 254 112C264 145 262 180 256 218"></path><path stroke-width="8" d="M100 118C104 150 109 175 108 200C106 225 92 250 89 285C87 325 94 360 98 404M226 130C222 165 218 190 208 212C206 222 213 232 216 250C224 290 216 340 208 404"></path><path stroke-width="4" d="M124 404C128 372 138 350 151 341C164 350 178 374 182 404M120 77C140 80 156 84 168 88M178 90C196 87 214 88 228 93"></path></g></g></svg><video id="vd" playsinline autoplay hidden></video><button id="fs" type="button">크게 보기</button><div id="ov" aria-hidden="true"></div><p id="wait">선생님을 기다리는 중입니다</p><button id="snd" hidden>눌러서 소리 켜기</button></div></section>
 <div id="side"><section id="info"><span class="tag" id="tag">수업 전</span><h2 id="tt">온라인 인체 크로키</h2><p id="sl" style="font-weight:700"></p><div id="ctl" hidden><button id="mt" aria-pressed="false">소리 끄기</button><input id="vo" type="range" min="0" max="100" value="100" aria-label="소리 크기"></div></section>
-<section id="talk"><h2>보낸 말</h2><div id="msgs" aria-live="polite"></div><form id="tf"><input id="tx" maxlength="200" placeholder="질문이나 한마디" aria-label="보낼 말" enterkeyhint="send" autocomplete="off"><button type="button" id="vc" hidden aria-pressed="false">말하기</button><button>보내기</button></form><p id="sm" role="status"></p></section></div></div>
+<section id="talk"><h2>보낸 말</h2><div id="msgs" aria-live="polite"></div><form id="tf"><input id="tx" maxlength="200" placeholder="질문이나 한마디" aria-label="보낼 말" enterkeyhint="send" autocomplete="off"><button type="button" id="vc" hidden aria-pressed="false">말로 쓰기</button><button>보내기</button></form><p id="sm" role="status"></p><div id="hd" hidden><button type="button" id="hb">손들기</button><button type="button" id="hm" hidden>마이크 켜고 말하기</button><p id="hs" role="status"></p></div></section></div></div>
 <section id="dial" aria-label="90분 순서"><div id="sc"><svg viewBox="0 0 910 34" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M15 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M25 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M35 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M45 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M55 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M65 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M75 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M85 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M95 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M105 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M115 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M125 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M135 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M145 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M155 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M165 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M175 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M185 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M195 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M205 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M215 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M225 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M235 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M245 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M255 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M265 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M275 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M285 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M295 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M305 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M315 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M325 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M335 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M345 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M355 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M365 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M375 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M385 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M395 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M405 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M415 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M425 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M435 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M445 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M455 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M465 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M475 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M485 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M495 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M505 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M515 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M525 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M535 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M545 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M555 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M565 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M575 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M585 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M595 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M605 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M615 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M625 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M635 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M645 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M655 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M665 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M675 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M685 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M695 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M705 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M715 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M725 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M735 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M745 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M755 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M765 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M775 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M785 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M795 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M805 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M815 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M825 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M835 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M845 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M855 0V34" stroke="#F7F7F5" stroke-width="4"></path><path d="M865 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M875 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M885 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M895 0V18" stroke="#F7F7F5" stroke-width="2"></path><path d="M905 0V34" stroke="#F7F7F5" stroke-width="4"></path></svg><div id="nd" hidden></div></div><ol id="st"></ol></section></main>
 <script>
 {
@@ -60,7 +60,7 @@ $('jf').addEventListener('submit', async (e) => {
   $('jb').disabled = false;
 });
 function enter() { $('join').hidden = true; $('room').hidden = false; loop(); }
-function leave(msg) { token = null; store(null); clearTimeout(timer); drop(); $('room').hidden = true; $('join').hidden = false; $('jm').textContent = msg || '다시 들어와 주세요.'; peek(); }
+function leave(msg) { stopTalk(); stopListen(); token = null; store(null); clearTimeout(timer); drop(); $('room').hidden = true; $('join').hidden = false; $('jm').textContent = msg || '다시 들어와 주세요.'; peek(); }
 // 체험 방송 중이면 이름만 받는다
 async function peek() { try { const d = await call('peek'); trial = !!d.trial; } catch { trial = false; } $('tn').hidden = !trial; $('pl').hidden = trial; $('ph').hidden = trial; }
 async function loop() {
@@ -68,9 +68,9 @@ async function loop() {
   try {
     const d = await call('state');
     if (d.code === 401) return leave(d.error);
-    if (d.ok) { S = d; if (d.now) off = d.now - Date.now(); draw(); media(); }
+    if (d.ok) { S = d; if (d.now) off = d.now - Date.now(); draw(); hand(); media(); }
   } catch {}
-  timer = setTimeout(loop, document.hidden ? 15000 : S && S.open ? 4000 : 8000);
+  timer = setTimeout(loop, document.hidden && !(S && S.hand) ? 15000 : S && S.open ? (S.hand ? 1500 : 4000) : 8000);
 }
 document.addEventListener('visibilitychange', () => { if (token && !document.hidden) loop(); });
 // 새로 온 말은 그리는 화면 아래에 잠깐 띄운다(크게 보기 중에도 보이게)
@@ -103,6 +103,7 @@ function draw() {
   box.replaceChildren(...msgs.map((m) => { const p = document.createElement('p'), b = document.createElement('strong'); b.textContent = m.name; p.append(b, ' ' + m.body); return p; }));
   if (end) box.scrollTop = box.scrollHeight;
   float(msgs);
+  hand();
   tick();
 }
 function tick() {
@@ -154,8 +155,8 @@ async function watch(p) {
   connecting = false;
 }
 $('snd').addEventListener('click', () => { $('vd').muted = false; $('vd').play().then(() => { $('snd').hidden = true; }).catch(() => {}); });
-$('mt').addEventListener('click', () => { const m = !$('vd').muted; $('vd').muted = m; $('mt').textContent = m ? '소리 켜기' : '소리 끄기'; $('mt').setAttribute('aria-pressed', m); });
-$('vo').addEventListener('input', () => { $('vd').volume = $('vo').value / 100; });
+$('mt').addEventListener('click', () => { const m = !$('vd').muted; $('vd').muted = m; if (lau) lau.muted = m; $('mt').textContent = m ? '소리 켜기' : '소리 끄기'; $('mt').setAttribute('aria-pressed', m); });
+$('vo').addEventListener('input', () => { $('vd').volume = $('vo').value / 100; if (lau) lau.volume = $('vd').volume; });
 // 크게 보기 — 화면 영역을 전체 화면으로. 아이폰은 영상만 전체 화면이 된다.
 const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
 function toggleFs() {
@@ -187,11 +188,62 @@ $('tx').addEventListener('keydown', (e) => {
 });
 $('tx').addEventListener('compositionend', () => { if (!sendAfter) return; sendAfter = false; setTimeout(() => $('tf').requestSubmit(), 0); });
 $('tx').addEventListener('blur', () => { sendAfter = false; });
+// 손들기와 발언 — 손을 들면 선생님 화면에 뜨고, 선생님이 허락한 한 사람만 마이크로 말한다
+let tpc = null, tmic = null, lpc = null, lkey = null, lau = null, told = false;
+const ICE = { iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' };
+const gather = (c) => new Promise((ok) => { if (c.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 1500); c.addEventListener('icegatheringstatechange', () => { if (c.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+function stopTalk() { if (tpc) tpc.close(); tpc = null; if (tmic) tmic.getTracks().forEach((t) => t.stop()); tmic = null; }
+function stopListen() { if (lpc) lpc.close(); lpc = null; lkey = null; if (lau) { lau.srcObject = null; lau = null; } }
+function hand() {
+  const on = !!(S && S.open && S.canTalk); $('hd').hidden = !on;
+  if (!on) { stopTalk(); stopListen(); return; }
+  const st = S.hand;
+  if (st !== 'speaking') { stopTalk(); told = false; }
+  $('hb').textContent = !st ? '손들기' : st === 'raised' ? '손 내리기' : tpc ? '발언 마치기' : '사양하기';
+  $('hm').hidden = !(st === 'speaking' && !tpc);
+  if (!$('hs').dataset.err) $('hs').textContent = st === 'raised' ? '손을 들었습니다. 선생님이 허락하면 말할 수 있습니다.' : st === 'speaking' ? (tpc ? '말하는 중입니다. 모두에게 들립니다.' : '선생님이 발언을 허락했습니다. 마이크를 켜 주세요.') : S.talk ? S.talk.name + ' 님이 말하고 있습니다.' : '';
+  if (st === 'speaking' && !tpc && !told) { told = true; const m = { name: '선생님', body: '발언을 허락했습니다. 마이크를 켜 주세요.' }; seen.delete(m.name + '|' + m.body); float([m]); }
+  const k = S.talk ? S.talk.key : null;
+  if (k !== lkey) { stopListen(); if (k) listen(k); }
+}
+async function listen(k) {
+  lkey = k; const c = new RTCPeerConnection(ICE), a = new Audio(); lpc = c; lau = a;
+  a.autoplay = true; a.volume = $('vo').value / 100; a.muted = $('mt').getAttribute('aria-pressed') === 'true';
+  c.addEventListener('track', (e) => { a.srcObject = new MediaStream([e.track]); a.play().catch(() => {}); });
+  try {
+    for (let i = 0; i < 4; i++) {
+      const d = await call('listen'); if (lpc !== c) return;
+      if (d.ok) { await c.setRemoteDescription(d.offer); await c.setLocalDescription(await c.createAnswer()); await gather(c); await call('answer', { handle: d.handle, sdp: c.localDescription.sdp }); return; }
+      await new Promise((ok) => setTimeout(ok, 1200)); if (lpc !== c) return;
+    }
+  } catch {}
+  if (lpc === c) stopListen(); // 다음 확인 때 다시 붙는다
+}
+$('hb').addEventListener('click', async () => {
+  if (!S) return; delete $('hs').dataset.err;
+  const on = !S.hand, was = S.hand; if (!on) stopTalk();
+  S.hand = on ? 'raised' : null; hand();
+  try { const d = await call('hand', { on }); if (!d.ok) { S.hand = was; $('hs').dataset.err = 1; $('hs').textContent = d.error || '다시 눌러 주세요.'; hand(); return; } } catch {}
+  loop();
+});
+$('hm').addEventListener('click', async () => {
+  delete $('hs').dataset.err; $('hm').disabled = true;
+  try {
+    tmic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const c = new RTCPeerConnection(ICE); tpc = c;
+    const tr = c.addTransceiver(tmic.getAudioTracks()[0], { direction: 'sendonly' });
+    await c.setLocalDescription(await c.createOffer()); await gather(c);
+    const d = await call('speak', { sdp: c.localDescription.sdp, mid: tr.mid });
+    if (!d.ok) throw new Error(d.error || '마이크를 연결하지 못했습니다.');
+    await c.setRemoteDescription(d.answer);
+  } catch (e) { stopTalk(); $('hs').dataset.err = 1; $('hs').textContent = e && e.name === 'NotAllowedError' ? '마이크를 허용해야 말할 수 있습니다.' : (e && e.message) || '마이크를 연결하지 못했습니다.'; }
+  $('hm').disabled = false; if (S) hand();
+});
 // 말하기 — 말을 하면 글로 받아 적는다(브라우저 기능, 지원하는 브라우저에서만 버튼이 보인다). 보내는 것은 직접 누른다.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (SR) {
   let rec = null, vol = 1;
-  const done = () => { if (!rec) return; rec = null; $('vd').volume = vol; $('vc').textContent = '말하기'; $('vc').setAttribute('aria-pressed', 'false'); };
+  const done = () => { if (!rec) return; rec = null; $('vd').volume = vol; $('vc').textContent = '말로 쓰기'; $('vc').setAttribute('aria-pressed', 'false'); };
   $('vc').hidden = false;
   $('vc').addEventListener('click', () => {
     if (rec) { rec.stop(); return; }
