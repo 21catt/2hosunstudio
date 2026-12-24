@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { CROQUIS_SESSIONS, CROQUIS_SLOTS, CROQUIS_STEPS, CROQUIS_TRIAL, CROQUIS_TRIAL_LABEL, youtubeId } from '../../lib/croquis'
 import { btn, field, h2, hint } from './ui'
-import { useBroadcast } from './useBroadcast'
+import { useBroadcast, QUALITY } from './useBroadcast'
 
 export default function LivePanel() {
   const [live, setLive] = useState(null)
@@ -142,6 +142,13 @@ export default function LivePanel() {
               <div style={{ width: `${Math.round((cast.micOn ? cast.level : 0) * 100)}%`, height: '100%', background: cast.level > 0.9 ? '#c0392b' : '#1d6b3f', transition: 'width .1s' }} />
             </div>
           </div>}
+          <div role="group" aria-label="내보내는 화질" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr 1fr', gap: 6, alignItems: 'center', fontSize: 12.5, fontWeight: 800 }}>
+            <span>화질</span>
+            {Object.entries(QUALITY).map(([k, q]) => (
+              <button key={k} aria-pressed={cast.quality === k} onClick={() => cast.setQuality(k)} style={{ ...btn, padding: '8px 4px', fontSize: 12.5, background: cast.quality === k ? 'var(--td)' : 'var(--surf)', color: cast.quality === k ? 'var(--surf)' : 'var(--td)' }}>{q.label}</button>
+            ))}
+          </div>
+          <p style={{ ...hint, margin: 0 }}>그리는 프로그램이 느려지면 「가볍게」로 바꿔 주세요. 방송 중에도 바로 바뀝니다.</p>
           {cast.state !== 'idle' && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button aria-pressed={cast.micOn} onClick={cast.toggleMic} style={{ ...btn, background: cast.micOn ? 'var(--surf)' : '#FFC42E', color: cast.micOn ? 'var(--td)' : '#141210' }}>{cast.micOn ? '마이크 켜짐' : '마이크 꺼짐'}</button>
             <button onClick={cast.stop} style={btn}>화면 끄기</button>

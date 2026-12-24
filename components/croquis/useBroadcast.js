@@ -10,7 +10,26 @@ export const gathered = pc => new Promise(res => {
   pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res() } })
 })
 
+// 내보내는 화질 — 그리는 프로그램이 느려지면 '가볍게'로. 방송 중에 바로 바뀐다.
+export const QUALITY = {
+  light: { label: '가볍게', height: 720, fps: 15, bitrate: 1200000 },
+  normal: { label: '보통', height: 1080, fps: 24, bitrate: 2500000 },
+  sharp: { label: '또렷하게', height: 1440, fps: 30, bitrate: 4000000 },
+}
+const savedQuality = () => { try { const q = localStorage.getItem('croquis-quality'); return QUALITY[q] ? q : 'normal' } catch { return 'normal' } }
+async function applyQuality(sender, track, key) {
+  if (!sender || !track) return
+  const q = QUALITY[key] || QUALITY.normal
+  const h = track.getSettings?.().height || q.height
+  const p = sender.getParameters()
+  if (!p.encodings?.length) p.encodings = [{}]
+  Object.assign(p.encodings[0], { maxBitrate: q.bitrate, maxFramerate: q.fps, scaleResolutionDownBy: Math.max(1, h / q.height) })
+  await sender.setParameters(p).catch(() => {})
+}
+
 export function useBroadcast(onPublished, onStopped) {
+  const [quality, setQualityState] = useState(savedQuality)
+  const qRef = useRef(quality)
   const ref = useRef({ pc: null, screen: null, mic: null, ac: null, meter: null, wake: null })
   const [level, setLevel] = useState(0) // 마이크에 들어오는 소리 크기(0~1)
   const [state, setState] = useState('idle')
@@ -47,7 +66,14 @@ export function useBroadcast(onPublished, onStopped) {
     r.pc = pc
     const vt = r.screen.getVideoTracks()[0]
     vt.contentHint = 'detail' // 움직임보다 선이 또렷한 쪽
-    const v = pc.addTransceiver(vt, { direction: 'sendonly', sendEncodings: [{ maxBitrate: 2500000 }] })
+    const q = QUALITY[qRef.current] || QUALITY.normal
+    const v = pc.addTransceiver(vt, { direction: 'sendonly', sendEncodings: [{ maxBitrate: q.bitrate, maxFramerate: q.fps }] })
+    // H.264를 먼저 고른다 — 맥은 이 방식을 그래픽 칩으로 압축해서 그리는 프로그램에 부담이 덜 간다. 안 되면 다른 방식으로 넘어간다.
+    try {
+      const codecs = RTCRtpSender.getCapabilities?.('video')?.codecs
+      if (codecs && v.setCodecPreferences) v.setCodecPreferences([...codecs.filter(c => /h264/i.test(c.mimeType)), ...codecs.filter(c => !/h264/i.test(c.mimeType))])
+    } catch { /* 고르지 못하면 브라우저 기본값 */ }
+    r.sender = v.sender
     const a = pc.addTransceiver(r.mic.getAudioTracks()[0], { direction: 'sendonly' })
     pc.addEventListener('connectionstatechange', () => {
       if (ref.current.pc !== pc) return
@@ -65,6 +91,7 @@ export function useBroadcast(onPublished, onStopped) {
     const d = await res.json().catch(() => ({}))
     if (!d.ok) throw new Error(d.error || '방송에 연결하지 못했어요')
     await pc.setRemoteDescription(d.answer)
+    await applyQuality(v.sender, vt, qRef.current)
     // 실제로 이어진 뒤에 알린다 — 먼저 알리면 수강생이 빈 화면에 붙는다
     await new Promise((ok, no) => {
       const t = setTimeout(() => no(new Error('방송 연결이 늦어지고 있어요. 다시 눌러 주세요')), 15000)
@@ -120,10 +147,18 @@ export function useBroadcast(onPublished, onStopped) {
     setState('connecting')
     try { await publish() } catch (e) { setState('lost'); alert(e?.message || '다시 연결하지 못했어요') }
   }
+  function setQuality(key) {
+    if (!QUALITY[key]) return
+    qRef.current = key
+    setQualityState(key)
+    try { localStorage.setItem('croquis-quality', key) } catch {}
+    const r = ref.current
+    applyQuality(r.sender, r.screen?.getVideoTracks()[0], key)
+  }
   function toggleMic() {
     const t = ref.current.mic?.getAudioTracks()[0]
     if (t) t.enabled = !micOn
     setMicOn(!micOn)
   }
-  return { state, start, stop, retry, micOn, toggleMic, preview, level }
+  return { state, start, stop, retry, micOn, toggleMic, preview, level, quality, setQuality }
 }
