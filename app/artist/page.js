@@ -57,6 +57,7 @@ export default function ArtistHomePage() {
   const nextTime = next?.class_time ? next.class_time.split('~')[0] : ''
 
   const TILES = [
+    { label: '작업실', icon: 'palette', href: '/artist/studio' },
     { label: '회의', icon: 'calendar', href: '/artist/meetings' },
     { label: '기록', icon: 'clipboard', href: '/student/records' },
     { label: '냥밭', icon: 'plant', href: '/student/farm' },
@@ -112,7 +113,7 @@ export default function ArtistHomePage() {
         </div>
 
         {/* 퀵 타일 */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8, marginBottom: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 8, marginBottom: 14 }}>
           {TILES.map(m => (
             <div key={m.label} className="p-tile" style={{ padding: '12px 4px 10px' }} onClick={() => router.push(m.href)}>
               <NavIcon name={m.icon} color="var(--ac)" size={20} />

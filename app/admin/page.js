@@ -113,6 +113,7 @@ export default function AdminHomePage() {
     { label: '자리사진', icon: 'photo', href: '/admin/seats' },
     { label: '커리큘럼', icon: 'book', href: '/admin/curriculum' },
     { label: '화실소개', icon: 'pin', href: '/admin/studio' },
+    { label: '작업실', icon: 'home', href: '/artist/studio' },
     { label: '자리대관', icon: 'palette', href: '/admin/rental', badge: rentalCnt },
     { label: '대관설정', icon: 'pencil', href: '/admin/rental?tab=settings' },
     { label: '크로키', icon: 'pencil', href: '/admin/croquis', badge: croquisCnt },
