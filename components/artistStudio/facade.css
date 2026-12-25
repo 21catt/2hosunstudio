@@ -1,0 +1,48 @@
+/* 픽셀 건물 로그인·가입 화면. 작업실(.asr)과 같은 그림을 쓰지만 앱 껍데기 안의 보통 화면이라 따로 둔다. */
+.pxl{min-height:100vh;min-height:100dvh;background:#1a1c8f;color:#fff;overflow:hidden;position:relative;font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;word-break:keep-all}
+.pxl *{box-sizing:border-box}
+.pxl button{cursor:pointer;border:0;background:none;font:inherit;color:inherit;min-height:44px}
+.pxl :focus-visible{outline:3px solid #7ce8a4;outline-offset:2px}
+.pxl-top{text-align:center;padding:14px 16px 8px}
+.pxl-top h1{font:400 15px Galmuri11,sans-serif;opacity:.85;margin:0}
+.pxl-top p{font:700 20px Galmuri11,sans-serif;margin:0}
+.pxl-stage{position:relative;transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.pxl-stage canvas{width:100%;display:block;image-rendering:pixelated}
+.pxl[data-s=in] .pxl-stage{transform:translateY(var(--dy,0%)) scale(2.3)}
+.pxl[data-s=in] .pxl-spot,.pxl[data-s=in] .pxl-b{opacity:0;pointer-events:none}
+.pxl-spot{position:absolute;padding:0;transition:opacity .2s}
+.pxl-spot i{position:absolute;left:50%;top:var(--ty);font:700 12px Galmuri11,sans-serif;font-style:normal;white-space:nowrap;background:#fff;color:#15162e;padding:3px 7px;border:2px solid #15162e;box-shadow:2px 2px 0 #15162e;transform:translateX(-50%);animation:pxl-bob 1.1s steps(2) infinite}
+.pxl-spot i::after{content:'';position:absolute;left:50%;margin-left:-5px;border:5px solid transparent}
+.pxl-spot i.dn::after{top:100%;border-top-color:#15162e}
+.pxl-spot i.up::after{bottom:100%;border-bottom-color:#15162e}
+.pxl-spot:nth-of-type(2) i{animation-delay:.35s}.pxl-spot:nth-of-type(3) i{animation-delay:.7s}
+@keyframes pxl-bob{50%{margin-top:-3px}}
+.pxl-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 12px 24px;transition:opacity .2s}
+.pxl-b button{font:13px Galmuri11,sans-serif;color:#fff;background:rgba(21,22,46,.45);border-radius:4px;padding:0 12px}
+.pxl-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(390px,100%);background:#fff;color:#15162e;border:3px solid #15162e;border-bottom:0;box-shadow:0 -4px 0 #7ce8a4;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:pxl-up .3s steps(5);max-height:100dvh;overflow:auto;z-index:30}
+@keyframes pxl-up{from{transform:translate(-50%,100%)}}
+.pxl-sheet h2{display:flex;align-items:center;gap:8px;margin:0;font:700 20px/1.25 Galmuri11,sans-serif}
+.pxl-sheet h2 span{flex:1}
+.pxl-sheet p{margin:0}
+.pxl-sheet .x{font:14px Galmuri11,sans-serif;color:#575b78;padding:0 4px}
+.pxl-sheet .mut{color:#575b78;font-size:14px;line-height:1.55}
+.pxl-sheet .err{color:#b3261e;font-size:14px;font-weight:700}
+.pxl-sheet label{font:700 13px Galmuri11,sans-serif;display:grid;gap:4px}
+.pxl-sheet input{width:100%;min-height:44px;padding:9px 12px;border:2px solid #d5d8f0;background:#f4f5ff;border-radius:4px;font:16px/1.4 inherit;font-family:Pretendard,'Apple SD Gothic Neo',system-ui,sans-serif;color:#15162e}
+.pxl-btn{width:100%;min-height:48px!important;font:700 16px Galmuri11,sans-serif!important;border-radius:4px;background:#7ce8a4!important;color:#0c2a19!important;box-shadow:0 4px 0 #3fa668}
+.pxl-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #3fa668}
+.pxl-btn:disabled{opacity:.5}
+.pxl-btn.q{background:#e3e6ff!important;color:#1e2296!important;box-shadow:none}
+.pxl-lnk{font:14px Galmuri11,sans-serif!important;color:#1e2296!important;text-decoration:underline}
+.pxl-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pxl-prev{width:100%;border:3px solid #15162e;background:#1a1c8f;image-rendering:pixelated;display:block}
+.pxl-tabs{display:flex;gap:4px}
+.pxl-tabs button{flex:1;font:700 13px Galmuri11,sans-serif;background:#e3e6ff;color:#1e2296;border-radius:4px}
+.pxl-tabs button[aria-pressed=true]{background:#2b2fd4;color:#fff}
+.pxl-opts{display:grid;gap:8px;min-height:150px;align-content:start}
+.pxl-opts div{display:flex;flex-wrap:wrap;gap:6px}
+.pxl-opts button{font:13px Galmuri11,sans-serif;padding:0 10px;border:2px solid #d5d8f0;border-radius:4px;background:#f4f5ff;color:#15162e}
+.pxl-opts button[aria-pressed=true]{border-color:#2b2fd4;background:#e3e6ff;font-weight:700}
+.pxl-opts button.sw{width:44px;padding:0;border-width:3px}
+.pxl-opts button.sw[aria-pressed=true]{border-color:#15162e;box-shadow:0 0 0 2px #7ce8a4}
+@media (prefers-reduced-motion:reduce){.pxl *,.pxl *::before,.pxl *::after{animation:none!important;transition:none!important}}

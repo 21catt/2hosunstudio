@@ -608,6 +608,6 @@ function start(){if(init.visitor){vis=true;$('open').hidden=false;for(const a of
 for(const n of['click','change','submit','pointerup'])root.addEventListener(n,()=>setTimeout(()=>api.changed?.(),0));
 load().then(()=>{if(!dead)start()});
 document.fonts?.load('700 13px Galmuri11','층').then(()=>logged&&!dead&&draw(last/1e3)).catch(()=>{});
-return{sync,snapshot,replaceSrc,destroy(){dead=true;clearInterval(civ);ro.disconnect()}}
+return{low,look:lk=>man(lk,'front',{stand:1,look:0}),opts:{CH,HC,TC,SK:SC_},OX,OY,sync,snapshot,replaceSrc,destroy(){dead=true;clearInterval(civ);ro.disconnect()}}
 
 }
