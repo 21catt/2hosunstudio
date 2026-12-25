@@ -6,6 +6,16 @@ import { isTeacher, isPendingStaff, isResident } from '../../lib/roles'
 import { staffBlocked } from '../../lib/approval'
 import { NavIcon } from '../../components/NavIcons'
 import { LogoMark } from '../../components/Deco'
+import Facade from '../../components/artistStudio/Facade'
+
+// 픽셀 건물에서 고르는 문 — at: 그 문으로 당겨 볼 지점(건물 그림의 %)
+const PX = {
+  resident: { title: '상주작가 로그인', hint: '작업실 불이 켜져 있어요.', join: '처음이에요 → 캐릭터 만들기', to: '/signup?role=resident', at: [28, 22] },
+  student:  { title: '수강생 로그인', hint: '현관으로 들어가요.', join: '처음이에요 → 가입하기', to: '/signup', at: [12, 70] },
+  artist:   { title: '전시 참여작가 로그인', hint: '게시판 앞이에요. 회의 일정이 붙어 있어요.', join: '처음이에요 → 가입하기', to: '/signup', at: [30, 66] },
+  teacher:  { title: '강사 로그인', hint: '담당 수업 · 출석 · 기록 피드백', join: '강사 계정이 없어요 → 강사로 가입하기', to: '/signup?role=teacher', at: [90, 70], note: '강사 가입은 관리자 승인 후 로그인할 수 있어요.' },
+  admin:    { title: '관리자 로그인', hint: '전체 운영 · 수강권 · 정산', join: '관리자 계정이 없어요 → 관리자로 가입하기', to: '/signup?role=admin', at: [90, 70], note: '관리자 가입은 오너 승인 후 로그인할 수 있어요.' },
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -17,6 +27,7 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [resetEmail, setResetEmail] = useState('')
   const [resetSent, setResetSent] = useState(false)
+  const [sceneFail, setSceneFail] = useState(false)   // 픽셀 건물을 못 띄우면 예전 카드 화면으로
 
   // 역할 선택 시 그 역할의 마지막 로그인 이메일 자동 채우기
   useEffect(() => {
@@ -117,7 +128,69 @@ export default function LoginPage() {
     setResetSent(true)
   }
 
-  // 역할 선택 화면
+  // 픽셀 건물 화면 — 문을 고르면 그 자리로 당겨지고 아래에서 로그인 창이 올라온다.
+  // 로그인 판정(handleLogin)과 비밀번호 찾기(handleReset)는 카드 화면과 같은 것을 쓴다.
+  if (!sceneFail) {
+    const px = PX[selectedRole] || PX.student
+    const pick = id => { setSelectedRole(id); setError(''); setStep(1) }
+    const out = () => { setStep(0); setError(''); setResetSent(false) }
+    return (
+      <div className="pxl" data-s={step === 0 ? 'out' : 'in'}>
+        <div className="pxl-top"><h1>2호선 스튜디오</h1><p>어느 문으로 들어갈까요?</p></div>
+        <Facade zoom={step === 0 ? null : px.at} onFail={() => setSceneFail(true)}>
+          <button type="button" className="pxl-spot" onClick={() => pick('resident')} tabIndex={step === 0 ? 0 : -1}
+            style={{ left: '5.5%', top: '10.2%', width: '89%', height: '50%', '--ty': '22%' }}><i className="dn">상주작가 · 작업실</i></button>
+          <button type="button" className="pxl-spot" onClick={() => pick('student')} tabIndex={step === 0 ? 0 : -1}
+            style={{ left: '5.5%', top: '61.5%', width: '13.5%', height: '14%', '--ty': '-22%' }}><i className="dn">수강생</i></button>
+          <button type="button" className="pxl-spot" onClick={() => pick('artist')} tabIndex={step === 0 ? 0 : -1}
+            style={{ left: '20%', top: '60.5%', width: '21%', height: '10%', '--ty': '104%' }}><i className="up">전시 참여작가</i></button>
+        </Facade>
+        <div className="pxl-b">
+          <button type="button" onClick={() => pick('teacher')} tabIndex={step === 0 ? 0 : -1}>강사 뒷문</button>
+          <button type="button" onClick={() => pick('admin')} tabIndex={step === 0 ? 0 : -1}>관리자 뒷문</button>
+          <button type="button" onClick={() => router.push('/signup')} tabIndex={step === 0 ? 0 : -1}>가입하기</button>
+          <button type="button" onClick={() => router.push('/open-studio')} tabIndex={step === 0 ? 0 : -1}>오픈 스튜디오 구경</button>
+        </div>
+
+        {step === 1 && (
+          <form className="pxl-sheet" onSubmit={e => { e.preventDefault(); if (!loading && email && pw) handleLogin() }}>
+            <h2><span>{px.title}</span><button type="button" className="x" onClick={out}>‹ 밖으로</button></h2>
+            <p className="mut">{px.hint}</p>
+            <label>이메일<input type="email" placeholder="example@email.com" autoComplete="username"
+              value={email} onChange={e => setEmail(e.target.value)} /></label>
+            <label>비밀번호<input type="password" placeholder="비밀번호" autoComplete="current-password"
+              value={pw} onChange={e => setPw(e.target.value)} /></label>
+            {error && <p className="err" role="alert">{error}</p>}
+            <button className="pxl-btn" disabled={loading || !email || !pw}>{loading ? '들어가는 중…' : '들어가기'}</button>
+            <button type="button" className="pxl-lnk" onClick={() => router.push(px.to)}>{px.join}</button>
+            <button type="button" className="pxl-lnk" onClick={() => { setStep(2); setError('') }}>비밀번호를 잊으셨나요?</button>
+            {px.note && <p className="mut">{px.note}</p>}
+          </form>
+        )}
+
+        {step === 2 && (
+          <div className="pxl-sheet">
+            <h2><span>비밀번호 찾기</span><button type="button" className="x" onClick={() => { setStep(1); setError(''); setResetSent(false) }}>‹ 로그인으로</button></h2>
+            {resetSent ? (
+              <>
+                <p className="mut">{resetEmail} 으로 비밀번호 재설정 링크를 보냈어요. 메일을 확인해 주세요.</p>
+                <button type="button" className="pxl-btn" onClick={() => { setStep(1); setResetSent(false) }}>로그인으로 돌아가기</button>
+              </>
+            ) : (
+              <>
+                <p className="mut">가입한 이메일을 적으면 재설정 링크를 보내 드려요.</p>
+                <label>이메일<input type="email" placeholder="가입한 이메일" value={resetEmail} onChange={e => setResetEmail(e.target.value)} /></label>
+                {error && <p className="err" role="alert">{error}</p>}
+                <button type="button" className="pxl-btn" onClick={handleReset} disabled={!resetEmail}>재설정 링크 보내기</button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // 역할 선택 화면(픽셀 건물을 못 띄웠을 때)
   if (step === 0) return (
     <>
       <div className="p-header">
@@ -288,7 +361,7 @@ export default function LoginPage() {
         </button>
         {selectedRole === 'resident' && (
           <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
-            가입한 뒤 대표가 자리를 배정하면 작업실이 열려요.
+            가입하면 바로 내 자리를 고르고 작업실로 들어가요.
           </div>
         )}
         {(selectedRole === 'teacher' || selectedRole === 'admin') && (

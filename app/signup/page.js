@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { notifyAllAdmins } from '../../lib/adminNotify'
 import { sendStaffAlert } from '../../lib/staffAlert'
 import { pixelCatImg } from '../../lib/pixelCats'
+import ResidentSignup from '../../components/artistStudio/ResidentSignup'
 
 const CATS = [
   { id:'drawing', emoji:'✏️', name:'드로잉', desc:'선과 형태 관찰' },
@@ -59,7 +60,12 @@ function SignupInner() {
     })
   }
 
-  async function handleSignup() {
+  // o: 상주작가 가입 화면(ResidentSignup)이 넘기는 값 { name, phone, email, pw, look }. 다른 가입은 이 화면의 칸을 쓴다.
+  async function handleSignup(o) {
+    const v = o && o.email ? o : { name, phone, email, pw }
+    return doSignup(v)
+  }
+  async function doSignup({ name, phone, email, pw, look }) {
     setLoading(true)
     setError('')
     // 상주작가는 따로 된 역할이 아니다 — 작가(artist) 계정에 표시만 붙인다.
@@ -72,7 +78,7 @@ function SignupInner() {
       password: pw,
       options: {
         // 강사·관리자는 오너 승인 전까지 approved:false — 로그인·관리자 홈에서 막힌다
-        data: { name, phone, role: dbRole, categories: catList, approved: !isStaffRole(role) }
+        data: { name, phone, role: dbRole, categories: catList, approved: !isStaffRole(role), ...(resident && look ? { look } : {}) }
       }
     })
     if (error) { setError(signupError(error.message)); setLoading(false); return }
@@ -85,7 +91,7 @@ function SignupInner() {
     if (resident) {
       sendStaffAlert({
         kind: 'new_member',
-        body: `${name}님이 상주작가로 가입했어요.\n연락처: ${phone || '미기재'}\n작업실 → 자리 배정에서 자리를 넣어 주세요.`,
+        body: `${name}님이 상주작가로 가입했어요.\n연락처: ${phone || '미기재'}\n자리는 본인이 고릅니다. 모르는 계정이면 작업실 → 자리 배정에서 비울 수 있어요.`,
       })
       router.push('/artist/studio')
       return
@@ -125,6 +131,12 @@ function SignupInner() {
     if (role === 'artist' || role === 'resident' || role === 'admin') handleSignup()
     else setStep(2)
   }
+
+  // 상주작가는 캐릭터 만들기부터 — 픽셀 건물 앞에서 가입한다
+  if (role === 'resident' && step >= 1) return (
+    <ResidentSignup onSubmit={handleSignup} loading={loading} error={error}
+      onBack={() => { if (qRole) router.push('/login'); else { setError(''); setStep(0) } }} />
+  )
 
   if (step===0) return (
     <>
