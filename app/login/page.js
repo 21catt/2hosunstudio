@@ -73,6 +73,14 @@ export default function LoginPage() {
       return
     }
 
+    // '상주작가 로그인'은 작가 계정 그대로 — 작업실 입장은 자리 배정(artist_seat)이 가른다
+    if (selectedRole === 'resident' && role !== 'artist' && role !== 'admin') {
+      setError('작가 계정이 아니에요.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
+
     // 마지막 로그인 이메일 저장 (역할별)
     localStorage.setItem(`lastEmail_${selectedRole}`, email)
 
@@ -80,6 +88,7 @@ export default function LoginPage() {
     if (selectedRole === 'teacher') router.push('/teacher')
     else if (selectedRole === 'admin') router.push('/admin')
     else if (selectedRole === 'artist') router.push('/artist')
+    else if (selectedRole === 'resident') router.push('/artist/studio')
     else router.push('/student')
   }
 
@@ -116,6 +125,7 @@ export default function LoginPage() {
         {[
           { id:'student', icon:'users', name:'수강생', desc:'수업 예약 · 출석 · 냥밭' },
           { id:'artist', icon:'palette', name:'전시 참여작가', desc:'회의 일정 참여 · 냥밭 활동' },
+          { id:'resident', icon:'home', name:'상주작가', desc:'작업실 출석 · 하루 기록 · 커피타임' },
         ].map(r => (
           <div key={r.id} onClick={() => { setSelectedRole(r.id); setStep(1) }}
             style={{ border:'1.5px solid var(--g2)', background:'#fff', borderRadius:16, padding:'16px 16px', marginBottom:10,
@@ -205,6 +215,7 @@ export default function LoginPage() {
     teacher: { emoji:'✏️', title:'강사 로그인', hint:'담당 수업·출석·기록 피드백' },
     admin:   { emoji:'🔑', title:'관리자 로그인', hint:'전체 운영·수강권·정산' },
     artist:  { emoji:'🖼️', title:'작가 로그인', hint:'' },
+    resident:{ emoji:'🏠', title:'상주작가 로그인', hint:'2호선 작업실에 자리가 있는 작가' },
     student: { emoji:'🐱', title:'수강생 로그인', hint:'' },
   }
   const roleUI = ROLE_UI[selectedRole] || ROLE_UI.student
@@ -257,11 +268,18 @@ export default function LoginPage() {
           onClick={() => router.push(
             selectedRole === 'teacher' ? '/signup?role=teacher'
             : selectedRole === 'admin' ? '/signup?role=admin'
+            : selectedRole === 'resident' ? '/signup?role=resident'
             : '/signup')}>
           {selectedRole === 'teacher' ? '강사 계정이 없어요 → 강사로 가입하기'
            : selectedRole === 'admin' ? '관리자 계정이 없어요 → 관리자로 가입하기'
+           : selectedRole === 'resident' ? '계정이 없어요 → 상주작가로 가입하기'
            : '계정이 없어요 → 가입하기'}
         </button>
+        {selectedRole === 'resident' && (
+          <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
+            전시 참여작가로 이미 가입했다면 그 계정으로 로그인하면 돼요. 대표가 자리를 배정하면 작업실이 열려요.
+          </div>
+        )}
         {(selectedRole === 'teacher' || selectedRole === 'admin') && (
           <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
             {selectedRole === 'admin'

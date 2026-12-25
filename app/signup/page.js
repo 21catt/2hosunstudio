@@ -17,6 +17,7 @@ const CATS = [
 const ROLES = [
   { id:'student', cat:'01-happy', name:'수강생', desc:'수업 예약, 냥밭, 출석 현황을 확인할 수 있어요' },
   { id:'artist', cat:'10-playful', name:'전시 참여 작가', desc:'회의 일정 참여, 냥밭에서 당근 포인트를 모을 수 있어요' },
+  { id:'resident', cat:'09-cat', name:'상주작가', desc:'2호선 작업실에 자리가 있는 작가. 출석, 하루 기록, 커피타임을 함께해요' },
 ]
 
 function SignupInner() {
@@ -24,7 +25,7 @@ function SignupInner() {
   const searchParams = useSearchParams()
   // /signup?role=teacher — 로그인 화면의 "강사로 가입하기"가 역할 고르는 단계를 건너뛴다
   const qr = searchParams.get('role')
-  const qRole = (qr === 'teacher' || qr === 'admin') ? qr : ''
+  const qRole = (qr === 'teacher' || qr === 'admin' || qr === 'resident') ? qr : ''
   const [step, setStep] = useState(qRole ? 1 : 0)
   const [role, setRole] = useState(qRole)
   const [name, setName] = useState('')
@@ -61,21 +62,34 @@ function SignupInner() {
   async function handleSignup() {
     setLoading(true)
     setError('')
+    // 상주작가는 따로 된 역할이 아니다 — 작가(artist) 계정에 표시만 붙인다.
+    // 작업실에 들어갈 수 있는지는 대표가 하는 자리 배정(artist_seat)이 정한다.
+    const resident = role === 'resident'
+    const dbRole = resident ? 'artist' : role
+    const catList = resident ? ['resident'] : [...cats]
     const { data, error } = await supabase.auth.signUp({
       email,
       password: pw,
       options: {
         // 강사·관리자는 오너 승인 전까지 approved:false — 로그인·관리자 홈에서 막힌다
-        data: { name, phone, role, categories:[...cats], approved: !isStaffRole(role) }
+        data: { name, phone, role: dbRole, categories: catList, approved: !isStaffRole(role) }
       }
     })
     if (error) { setError(signupError(error.message)); setLoading(false); return }
     // approved 컬럼이 없는 환경(마이그레이션 전)에서도 가입은 되게 폴백
-    const base = { id: data.user.id, name, phone, role, categories:[...cats] }
+    const base = { id: data.user.id, name, phone, role: dbRole, categories: catList }
     const { error: insErr } = await supabase.from('users').insert({ ...base, approved: !isStaffRole(role) })
     if (insErr) await supabase.from('users').insert(base)
     // 새 회원 가입을 운영진에게 알린다 — 예전엔 수강생·작가 가입은 아무에게도 알려지지 않았다.
     // 알림이 실패해도 가입은 끝난 것이라 기다리지 않는다(회원 관리에는 그대로 보인다).
+    if (resident) {
+      sendStaffAlert({
+        kind: 'new_member',
+        body: `${name}님이 상주작가로 가입했어요.\n연락처: ${phone || '미기재'}\n작업실 → 자리 배정에서 자리를 넣어 주세요.`,
+      })
+      router.push('/artist/studio')
+      return
+    }
     if (role === 'student' || role === 'artist') {
       const catNames = [...cats].map(id => CATS.find(c => c.id === id)?.name || id).join(', ')
       sendStaffAlert({
@@ -108,7 +122,7 @@ function SignupInner() {
 
   // step 1에서 다음 누르면 — 작가·관리자는 바로 가입(담당 수업 범위가 없다), 학생·강사는 step 2
   function handleStep1Next() {
-    if (role === 'artist' || role === 'admin') handleSignup()
+    if (role === 'artist' || role === 'resident' || role === 'admin') handleSignup()
     else setStep(2)
   }
 
@@ -162,8 +176,8 @@ function SignupInner() {
     <>
       <div className="header">
         <button onClick={()=>{ if (qRole) router.push('/login'); else setStep(0) }} style={{ background:'rgba(255,255,255,0.2)', border:'none', borderRadius:'50%', width:32, height:32, cursor:'pointer', color:'#fff', fontSize:18 }}>‹</button>
-        <span className="header-title">{role==='teacher' ? '강사 가입 · 기본 정보' : role==='admin' ? '관리자 가입 · 기본 정보' : '기본 정보 입력'}</span>
-        {role !== 'artist' ? (
+        <span className="header-title">{role==='teacher' ? '강사 가입 · 기본 정보' : role==='admin' ? '관리자 가입 · 기본 정보' : role==='resident' ? '상주작가 가입 · 기본 정보' : '기본 정보 입력'}</span>
+        {role !== 'artist' && role !== 'resident' ? (
           <div style={{ display:'flex', gap:4 }}>
             {[0,1,2].map(i=><div key={i} style={{ width:i===0?18:6, height:6, borderRadius:4, background:i===0?'#fff':'rgba(255,255,255,0.4)' }}/>)}
           </div>
@@ -191,7 +205,7 @@ function SignupInner() {
         <button className="btn-primary"
           disabled={loading||!name||!email||!pw||pw!==pw2||pw.length<8||(isStaffRole(role)&&!phone.trim())}
           onClick={handleStep1Next}>
-          {loading?'가입 중...':role==='artist'?'작가 가입 완료':role==='admin'?'관리자 가입 신청':'다음'}
+          {loading?'가입 중...':role==='artist'?'작가 가입 완료':role==='resident'?'상주작가 가입 완료':role==='admin'?'관리자 가입 신청':'다음'}
         </button>
       </div>
     </>

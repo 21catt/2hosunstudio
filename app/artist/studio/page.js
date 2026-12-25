@@ -95,7 +95,7 @@ export default function ArtistStudioPage() {
         <div style={box}>
           아직 작업실 자리가 배정되지 않았어요.
           <div style={{ fontSize: 13, color: 'var(--tm)', fontWeight: 600, marginTop: 6 }}>
-            {owner ? '자리 배정에서 작가 계정을 자리에 넣어 주세요.' : '관리자가 자리를 정해 주면 들어올 수 있어요.'}
+            {owner ? '자리 배정에서 작가 계정을 자리에 넣어 주세요.' : '가입은 끝났어요. 대표가 자리를 배정하면 작업실이 열려요.'}
           </div>
           <a style={link} href={owner ? '/artist/studio/seats' : '/'}>{owner ? '자리 배정하기' : '처음으로'}</a>
         </div>

@@ -55,7 +55,7 @@ export default function StudioSeatsPage() {
       </div>
       <div style={{ padding: '8px 16px 60px' }}>
         <p style={{ fontSize: 13, color: 'var(--tm)', fontWeight: 600, lineHeight: 1.6, margin: '4px 2px 14px' }}>
-          가입한 계정을 자리에 넣으면 그 사람이 작업실에 들어올 수 있어요. 번호는 작업실 그림에서 왼쪽부터예요.
+          작가 계정만 목록에 나와요. 자리에 넣으면 그 작가가 작업실에 들어올 수 있어요. 번호는 작업실 그림에서 왼쪽부터예요.
         </p>
         {rows === null ? <div style={{ padding: 40, textAlign: 'center' }}>불러오는 중…</div> : SEATS.map(([seat, label]) => (
           <label key={seat} style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, fontSize: 14, fontWeight: 800, color: 'var(--td)' }}>
@@ -63,7 +63,7 @@ export default function StudioSeatsPage() {
             <select value={pick[seat] || ''} onChange={e => setPick({ ...pick, [seat]: e.target.value })}
               style={{ flex: 1, minWidth: 0, height: 44, padding: '0 10px', borderRadius: 12, border: '1.5px solid var(--line)', background: '#fff', fontSize: 15, fontWeight: 700, color: 'var(--td)' }}>
               <option value="">비워 두기</option>
-              {users.map(u => <option key={u.id} value={u.id}>{u.name || '(이름 없음)'} · {ROLE_KO[u.role] || u.role}</option>)}
+              {users.map(u => <option key={u.id} value={u.id}>{u.name || '(이름 없음)'} · {u.resident ? '상주작가' : ROLE_KO[u.role] || u.role}</option>)}
             </select>
           </label>
         ))}
