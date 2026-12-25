@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { isResident } from '../../lib/roles'
 import StudentNav from '../../components/StudentNav'
 import { NavIcon } from '../../components/NavIcons'
 import { useTodayWeather, WeatherGlyph } from '../../components/WeatherBar'
@@ -26,6 +27,8 @@ export default function ArtistHomePage() {
       if (!data.user) { router.push('/login'); return }
       const role = data.user.user_metadata?.role
       if (role !== 'artist' && role !== 'admin') { router.push('/student'); return }
+      // 상주작가는 전시 참여작가가 아니다 — 작업실로 보낸다
+      if (isResident(data.user)) { router.push('/artist/studio'); return }
       setUser(data.user)
       loadData(data.user.id).catch(e => { console.error('load failed', e); setLoading(false) })
     })

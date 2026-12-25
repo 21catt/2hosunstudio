@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
-import { isTeacher, isPendingStaff } from '../../lib/roles'
+import { isTeacher, isPendingStaff, isResident } from '../../lib/roles'
 import { staffBlocked } from '../../lib/approval'
 import { NavIcon } from '../../components/NavIcons'
 import { LogoMark } from '../../components/Deco'
@@ -66,6 +66,13 @@ export default function LoginPage() {
       setLoading(false)
       return
     }
+    // 전시 참여작가와 상주작가는 다른 개념 — 상주작가 계정은 상주작가 입구로만 들어온다
+    if (selectedRole === 'artist' && isResident(data.user)) {
+      setError('상주작가 계정이에요. 상주작가 로그인으로 들어와 주세요.')
+      await supabase.auth.signOut()
+      setLoading(false)
+      return
+    }
     if (selectedRole === 'artist' && role !== 'artist' && role !== 'admin') {
       setError('작가 계정이 아니에요.')
       await supabase.auth.signOut()
@@ -73,12 +80,16 @@ export default function LoginPage() {
       return
     }
 
-    // '상주작가 로그인'은 작가 계정 그대로 — 작업실 입장은 자리 배정(artist_seat)이 가른다
-    if (selectedRole === 'resident' && role !== 'artist' && role !== 'admin') {
-      setError('작가 계정이 아니에요.')
-      await supabase.auth.signOut()
-      setLoading(false)
-      return
+    // '상주작가 로그인'은 상주작가로 가입한 계정만. 그렇게 가입하지 않았어도
+    // 대표가 자리를 넣어 준 계정은 들어올 수 있다.
+    if (selectedRole === 'resident' && role !== 'admin' && !isResident(data.user)) {
+      const { data: seat } = await supabase.from('artist_seat').select('seat').eq('user_id', data.user.id).maybeSingle()
+      if (!seat) {
+        setError('상주작가 계정이 아니에요.')
+        await supabase.auth.signOut()
+        setLoading(false)
+        return
+      }
     }
 
     // 마지막 로그인 이메일 저장 (역할별)
@@ -277,7 +288,7 @@ export default function LoginPage() {
         </button>
         {selectedRole === 'resident' && (
           <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
-            전시 참여작가로 이미 가입했다면 그 계정으로 로그인하면 돼요. 대표가 자리를 배정하면 작업실이 열려요.
+            가입한 뒤 대표가 자리를 배정하면 작업실이 열려요.
           </div>
         )}
         {(selectedRole === 'teacher' || selectedRole === 'admin') && (
