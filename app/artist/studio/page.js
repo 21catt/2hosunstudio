@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
-import { isOwner, homePathFor } from '../../../lib/roles'
+import { isOwner, isResident, homePathFor } from '../../../lib/roles'
 import { ensureUserRow } from '../../../lib/ensureUserRow'
 import { loadStudio, pushChanges, baselineOf, isMissingTable } from '../../../lib/artistStudio'
 import '../../../components/artistStudio/studio.css'
@@ -70,7 +70,11 @@ export default function ArtistStudioPage() {
       const { mountStudio } = await import('../../../components/artistStudio/engine')
       if (!alive || !root.current) return
       eng = mountStudio(root.current, { seats: remote.seats, me: mine.seat, shared: remote.shared },
-        { changed, exit: () => router.push(homePathFor(user)) })
+        { changed, exit: async () => {
+          // 상주작가는 작업실이 곧 홈이라, 나가기는 로그아웃이다
+          if (isResident(user)) { try { await supabase.auth.signOut() } catch {} router.push('/login') }
+          else router.push(homePathFor(user))
+        } })
       base = baselineOf(eng.snapshot())
       setStatus('ready')
       poll = setInterval(pull, 20000)
@@ -95,9 +99,9 @@ export default function ArtistStudioPage() {
         <div style={box}>
           아직 작업실 자리가 배정되지 않았어요.
           <div style={{ fontSize: 13, color: 'var(--tm)', fontWeight: 600, marginTop: 6 }}>
-            {owner ? '자리 배정에서 작가 계정을 자리에 넣어 주세요.' : '관리자가 자리를 정해 주면 들어올 수 있어요.'}
+            {owner ? '자리 배정에서 작가 계정을 자리에 넣어 주세요.' : '가입은 끝났어요. 대표가 자리를 배정하면 작업실이 열려요.'}
           </div>
-          <a style={link} href={owner ? '/artist/studio/seats' : '/'}>{owner ? '자리 배정하기' : '처음으로'}</a>
+          <a style={link} href={owner ? '/artist/studio/seats' : '/login'}>{owner ? '자리 배정하기' : '처음으로'}</a>
         </div>
       )}
       {status === 'nodb' && (
