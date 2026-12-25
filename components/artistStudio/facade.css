@@ -46,3 +46,8 @@
 .pxl-opts button.sw{width:44px;padding:0;border-width:3px}
 .pxl-opts button.sw[aria-pressed=true]{border-color:#15162e;box-shadow:0 0 0 2px #7ce8a4}
 @media (prefers-reduced-motion:reduce){.pxl *,.pxl *::before,.pxl *::after{animation:none!important;transition:none!important}}
+/* 엔진이 뜨기 전에 보이는 건물 그림 — html[data-sky] 는 Facade 의 스크립트가 넣는다(없으면 낮) */
+.pxl{background:#6ab1ee}
+.pxl-stage canvas{background:url(/pixel/facade-day.png) 0 0/100% 100% no-repeat}
+[data-sky=dusk] .pxl{background:#5e5aa5}[data-sky=dusk] .pxl-stage canvas{background-image:url(/pixel/facade-dusk.png)}
+[data-sky=night] .pxl{background:#1c1955}[data-sky=night] .pxl-stage canvas{background-image:url(/pixel/facade-night.png)}
