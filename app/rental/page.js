@@ -361,7 +361,7 @@ export default function RentalPage() {
             )}
           </div>
           <div style={{ fontSize: 12.5, color: C.sub, lineHeight: 1.55, marginTop: 12 }}>{cfg.deposit_note}</div>
-          <a href="/intro" style={{ ...primaryBase, marginTop: 'auto', background: C.ink, color: C.white, textDecoration: 'none' }}>2호선 스튜디오 둘러보기</a>
+          <a href="/" style={{ ...primaryBase, marginTop: 'auto', background: C.ink, color: C.white, textDecoration: 'none' }}>2호선 스튜디오 둘러보기</a>
         </div>
       )}
     </div>
@@ -375,7 +375,7 @@ function Intro({ cfg, onStart }) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '22px 24px 0', position: 'relative', zIndex: 2 }}>
-        <a href="/intro" style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.02em', color: C.ink, textDecoration: 'none' }}>2호선 스튜디오</a>
+        <a href="/" style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.02em', color: C.ink, textDecoration: 'none' }}>2호선 스튜디오</a>
         <span style={{ fontSize: 12, fontWeight: 500, color: C.olive, border: '1px solid #A9C46A', borderRadius: 999, padding: '5px 12px' }}>자리 대관</span>
       </header>
       <div style={{ position: 'relative', height: 300 }}>

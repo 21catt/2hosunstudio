@@ -28,7 +28,7 @@ import FirstClassBand, { isNewcomer } from '../../components/castle/FirstClassBa
 import NoticePopup from '../../components/NoticePopup'
 import { daySeatLabel, daySeats, firstOpening } from '../../lib/myClasses'
 import { devFirst, devLongTerm, useBookingData } from '../../lib/useBookingData'
-import { CASTLE_SCENES, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
+import { CASTLE_SCENES, DEFAULT_SCENE, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
 import s from './castle.module.css'
 import { setMusicMode, setMusicBase, musicWanted, toggleMusic as flipMusic } from '../../lib/sharedMusic'
 import { useTapSound } from '../../lib/useTapSound'
@@ -245,7 +245,8 @@ export default function CastlePage() {
     supabase.auth.getUser().then(async ({ data }) => {
       const u = data?.user
       // 비가입자도 3D 홈을 본다(2026-10-20) — 수업 목록만 불러오고, 예약·기록은 가입 안내로
-      if (!u) { setAllowed(true); loadPublic(); return }
+      // 비가입자의 배경 = 늘 「우리 스튜디오」(2026-12-30 사용자 지시 — 이 기기에 다른 배경이 남아 있어도). 둘러보는 동안 바꿔 보는 것은 된다
+      if (!u) { setBgScene(DEFAULT_SCENE); setAllowed(true); loadPublic(); return }
       const admin = u.user_metadata?.role === 'admin'
       try { if (localStorage.getItem('2hs_home_mode') !== 'castle') localStorage.setItem('2hs_home_mode', 'castle') } catch {} // 3D 홈에 들어오면 3D 모드
       setIsAdmin(admin)

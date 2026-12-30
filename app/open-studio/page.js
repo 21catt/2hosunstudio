@@ -21,7 +21,7 @@ export default function OpenStudioPage() {
       const { mountStudio } = await import('../../components/artistStudio/engine')
       if (!alive || !root.current) return
       eng = mountStudio(root.current, { seats: remote.seats, me: remote.seats[0].seat, shared: remote.shared, visitor: true },
-        { exit: () => router.push('/intro') })
+        { exit: () => router.push('/') })   // 나가기 = 예약 앱 첫 화면(2026-12-30 — 예전엔 소개 페이지)
       setStatus('ready')
       poll = setInterval(async () => {
         if (document.hidden) return
