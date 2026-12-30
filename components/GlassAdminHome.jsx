@@ -1,6 +1,7 @@
 'use client'
 import HeroWeatherFX from './HeroWeatherFX'
 import { NavIcon } from './NavIcons'
+import VisitorStats from './VisitorStats'
 // 관리자 홈 fresh(싱그러운) 글래스 스킨 — GlassHome과 동일한 글래스 토큰·드롭섀도우.
 // data/핸들러는 app/admin/page.js에서 props로 받는다.
 
@@ -177,6 +178,10 @@ export default function GlassAdminHome(props) {
             <span style={{ flexShrink: 0, fontSize: 17, color: T.warnText }}>›</span>
           </div>
         )}
+
+        {/* 비가입 방문자 */}
+        <VisitorStats colors={{ text: T.text, sub: T.sub, faint: T.faint, accent: T.text }}
+          style={{ marginTop: 16, marginBottom: 0, borderRadius: 20, padding: '13px 16px', background: T.glass, ...glassBlur, border: `1px solid ${T.border}`, boxShadow: '0 10px 26px -18px rgba(0,0,0,0.4)' }} />
 
         {/* TODAY CLASSES */}
         <div style={{ fontSize: 13, fontWeight: 800, margin: '24px 2px 10px' }}>오늘 수업</div>
