@@ -928,7 +928,9 @@ function fitView() {
     camera.position.copy(c).addScaledVector(d, dist); camera.lookAt(c); camera.updateMatrixWorld()
     let mx = 0; lo = 9; hi = -9
     for (const p of CORNERS) { v.copy(p).project(camera); mx = Math.max(mx, Math.abs(v.x)); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y) }
-    if (mx <= SPOT.side && hi - lo <= SPOT.top - SPOT.bottom) break
+    // 휴대폰(세로) 홈 = 작업실을 조금 더 크게(2026-12-30) — 둘레 여백(잔디)은 화면 밖으로 조금 나가도 된다
+    const side = EMBED && innerWidth / innerHeight < .8 ? SPOT.side * 1.13 : SPOT.side
+    if (mx <= side && hi - lo <= SPOT.top - SPOT.bottom) break
   }
   baseShift = ((SPOT.top + SPOT.bottom) / 2 - (hi + lo) / 2) * innerHeight / 2
   applyView()

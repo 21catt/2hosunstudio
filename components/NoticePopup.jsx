@@ -1,6 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { activePopupNotice, noticeDismissed, dismissNotice } from '../lib/notices'
+
+// 3D 캐릭터(공지의 model) — 팝업이 뜰 때만 내려받는다
+const NewYearSheep = dynamic(() => import('./NewYearSheep'), { ssr: false })
 
 // 접속하면 한 번 뜨는 안내 팝업(휴무·행사). 로그인 여부와 무관하게 보인다 —
 // 처음 온 사람도 "오늘 문 여나"를 알아야 한다.
@@ -8,6 +12,7 @@ import { activePopupNotice, noticeDismissed, dismissNotice } from '../lib/notice
 // onAction = 공지에 단추(action)가 있을 때 누르면 할 일(예: 예약 패널 열기) · newcomer = 아직 수업 신청 전인 가입자(단추 글이 달라진다)
 export default function NoticePopup({ onAction, newcomer = false }) {
   const [notice, setNotice] = useState(null)
+  const [modelFail, setModelFail] = useState(false)   // 3D 를 못 그리면 그림으로 대신
 
   useEffect(() => {
     const d = new Date()
@@ -25,6 +30,8 @@ export default function NoticePopup({ onAction, newcomer = false }) {
   const close = notice.once ? closeForever : () => setNotice(null)
   const action = notice.action && onAction ? notice.action : null
   const act = () => { closeForever(); onAction() }
+  // 공지마다 제 색(palette)을 가질 수 있다 — 없으면 지금 테마 색
+  const pal = notice.palette || {}
 
   return (
     <div onClick={close}
@@ -39,12 +46,15 @@ export default function NoticePopup({ onAction, newcomer = false }) {
           [data-notice] img{animation:none!important}}`}</style>
 
       <div data-notice onClick={e => e.stopPropagation()}
-        style={{ width:'100%', maxWidth:340, background:'var(--surf)', borderRadius:24,
-          border:'2px solid rgb(var(--ac-rgb) / 0.25)', boxShadow:'0 26px 60px -20px rgba(20,30,40,0.5)',
+        style={{ width:'100%', maxWidth:340, background: pal.card || 'var(--surf)', borderRadius:24,
+          backdropFilter:'blur(18px)', WebkitBackdropFilter:'blur(18px)',   // 3D 홈은 --surf 가 반투명이라 뒤가 비친다
+          border: pal.border ? `2px solid ${pal.border}` : '2px solid rgb(var(--ac-rgb) / 0.25)', boxShadow:'0 26px 60px -20px rgba(20,30,40,0.5)',
           padding:'26px 22px 18px', textAlign:'center', fontFamily:'Nunito,sans-serif',
           animation:'noticeUp 0.24s cubic-bezier(0.2,0.9,0.3,1)' }}>
 
-        {notice.image ? (
+        {notice.model === 'sheep' && !modelFail ? (
+          <div style={{ height:150, marginTop:-6 }}><NewYearSheep size={150} onFail={() => setModelFail(true)} /></div>
+        ) : notice.image ? (
           // 캐릭터가 나와서 인사한다 — 이모지는 작은 배지로 옆에 둔다
           <div style={{ position:'relative', width:80, height:80, margin:'0 auto' }}>
             <img src={notice.image} alt={notice.imageAlt || ''} width={80} height={80}
@@ -58,11 +68,11 @@ export default function NoticePopup({ onAction, newcomer = false }) {
           <div style={{ fontSize:40, lineHeight:1 }}>{notice.emoji}</div>
         )}
 
-        <div style={{ fontSize:16.5, fontWeight:800, color:'var(--td)', margin:'12px 0 10px' }}>
+        <div style={{ fontSize:16.5, fontWeight:800, color: pal.ink || 'var(--td)', margin:'12px 0 10px' }}>
           {notice.title}
         </div>
 
-        <div style={{ fontSize:13, fontWeight:600, color:'var(--tm)', lineHeight:1.75,
+        <div style={{ fontSize:13, fontWeight:600, color: pal.sub || 'var(--tm)', lineHeight:1.75,
           maxHeight:'44vh', overflowY:'auto' }}>
           {notice.lines.map((l, i) => (
             <div key={i} style={{ minHeight: l ? undefined : 8 }}>{l}</div>
@@ -80,13 +90,13 @@ export default function NoticePopup({ onAction, newcomer = false }) {
 
         <button onClick={action ? act : close}
           style={{ width:'100%', marginTop:18, padding:'12px 0', borderRadius:16, border:'none',
-            background:'var(--ac)', color:'#fff', fontSize:14, fontWeight:800, cursor:'pointer',
+            background: pal.button || 'var(--ac)', color: pal.buttonText || '#fff', fontSize:14, fontWeight:800, cursor:'pointer',
             fontFamily:'Nunito,sans-serif' }}>
           {action ? ((newcomer && action.labelNew) || action.label) : '확인'}
         </button>
 
         <button onClick={action ? close : closeForever}
-          style={{ marginTop:9, background:'none', border:'none', color:'var(--tmu)',
+          style={{ marginTop:9, background:'none', border:'none', color: pal.mute || 'var(--tmu)',
             fontSize:11.5, fontWeight:700, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
           {action ? '닫기' : '다시 보지 않기'}
         </button>
