@@ -31,6 +31,7 @@ import { devFirst, devLongTerm, useBookingData } from '../../lib/useBookingData'
 import { CASTLE_SCENES, DEFAULT_SCENE, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
 import s from './castle.module.css'
 import { setMusicMode, setMusicBase, musicWanted, toggleMusic as flipMusic } from '../../lib/sharedMusic'
+import LocationCard, { useStudioLocation } from '../../components/castle/LocationCard'
 import { useTapSound } from '../../lib/useTapSound'
 
 // 장면 = 원본 프롬프트 그대로 만든 시연판(CastleStudyScene, WebGPU). 옛 장면(CastleJellyScene)은 되돌릴 때를 위해 남겨 둔다.
@@ -195,6 +196,7 @@ export default function CastlePage() {
   const musicMode = bgScene === 'peak' ? 'christmas' : 'cozy'
   useEffect(() => { setMusicMode(musicMode); setMusicBase(bgScene === 'studio' ? 'studioJazz' : null) }, [musicMode, bgScene])
   const [musicOn, setMusicOn] = useState(() => typeof window === 'undefined' || musicWanted())
+  const loc = useStudioLocation()   // 오시는 길 — 제목 아래 칩(넓은 화면)·위쪽 단추(휴대폰)
   async function toggleMusic() { setMusicOn(await flipMusic(musicOn)) }
   // 배터리 보호(2026-10-22) — 켜면 1초에 30번까지만 그린다(기본 꺼짐 = 화면 속도대로). 손을 뗀 4초 뒤 20번으로 줄이는 건 늘 켜져 있다
   const [battery, setBattery] = useState(() => { try { return typeof window !== 'undefined' && localStorage.getItem('2hs_castle_battery') === '1' } catch { return false } })
@@ -345,6 +347,7 @@ export default function CastlePage() {
       {/* 언제든 예전 홈으로 · 가벼운 모드 */}
       <div className={s.topActions}>
         {allowed && !user && <a href="/login" className={`${s.topBtn} ${s.glass}`}>로그인 / 가입</a>}
+        <button data-loc-btn className={`${s.topBtn} ${s.glass} ${s.locTop}`} aria-expanded={loc.open} onClick={() => loc.setOpen(v => !v)}>📍 오시는 길</button>
         <button data-music-btn className={`${s.topBtn} ${s.glass}`} aria-pressed={musicOn} onClick={toggleMusic} aria-label={musicOn ? '배경음악 끄기' : '배경음악 켜기'}>{musicOn ? '♪ 음악' : '♪ 음악 끔'}</button>
         <button className={`${s.topBtn} ${s.glass}`} aria-pressed={sfxOn} onClick={toggleSfx} aria-label={sfxOn ? '반응 소리 끄기' : '반응 소리 켜기'}>{sfxOn ? '🔊 소리' : '🔇 소리 끔'}</button>
         {!scene.embed && <button className={`${s.topBtn} ${s.glass}`} aria-pressed={lite} onClick={() => switchLite(!lite)}>{lite ? '가벼운 모드 켜짐' : '가벼운 모드'}</button>}
@@ -375,7 +378,12 @@ export default function CastlePage() {
       <div className={s.mast}>
         <div className={s.mastTitle}>2HOSUN<br />STUDIO</div>
         <div className={s.mastSub}>Castle Jelly · 2호선 스튜디오 화실</div>
+        {/* 수업 장소 — 주소가 늘 보이고, 누르면 지도·길 안내 카드 */}
+        <button data-loc-btn className={`${s.locChip} ${s.glass}`} aria-expanded={loc.open} onClick={() => loc.setOpen(v => !v)}>
+          <span aria-hidden="true">📍</span> {loc.studio.address} <span className={s.locChipGo}>오시는 길</span>
+        </button>
       </div>
+      {loc.open && <LocationCard studio={loc.studio} onClose={() => loc.setOpen(false)} />}
 
       {/* 위 — 이번 주 일정 */}
       <section className={`${s.week} ${s.glass}`} aria-label="이번 주 일정">
