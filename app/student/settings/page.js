@@ -18,6 +18,7 @@ import CastleHero from '../../../components/castle/CastleHero'
 import HomeModePicker from '../../../components/wax/HomeModePicker'
 import { useCastleSkin } from '../../../lib/useCastleSkin'
 import { CASTLE_SCENES, getSavedScene, saveSceneLocal, sceneUnlocked, sceneSelectable, longTermStudent } from '../../../lib/castleScenes'
+import { MUSIC_CREDIT } from '../../../lib/sharedMusic'
 
 export default function SettingsPage() {
   const router = useRouter()
@@ -353,6 +354,10 @@ export default function SettingsPage() {
             )
           })}
         </div>
+        {/* 배경음악 출처(CC BY 4.0) — 늘 볼 수 있는 자리 */}
+        <p style={{ margin:'18px 0 0', textAlign:'center', fontSize:10, color:'var(--tmu)', lineHeight:1.6 }}>
+          배경음악 “{MUSIC_CREDIT.title}” {MUSIC_CREDIT.by} · <a href={MUSIC_CREDIT.licenseUrl} target="_blank" rel="noreferrer" style={{ color:'inherit' }}>{MUSIC_CREDIT.license}</a>
+        </p>
       </div>
 
       {(role) === 'teacher'

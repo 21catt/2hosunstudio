@@ -7,6 +7,7 @@ import { staffBlocked } from '../../lib/approval'
 import { NavIcon } from '../../components/NavIcons'
 import { LogoMark } from '../../components/Deco'
 import Facade from '../../components/artistStudio/Facade'
+import { primeMusic } from '../../lib/sharedMusic'
 
 // 픽셀 건물에서 고르는 문 — at: 그 문으로 당겨 볼 지점(건물 그림의 %)
 const PX = {
@@ -38,6 +39,7 @@ export default function LoginPage() {
   }, [selectedRole])
 
   async function handleLogin() {
+    primeMusic()   // 로그인이 끝나 홈에 닿자마자 배경음악이 나오게 — 누른 이 순간에 준비해 둔다(lib/sharedMusic)
     setLoading(true)
     setError('')
     const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw })
