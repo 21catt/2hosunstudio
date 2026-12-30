@@ -10,7 +10,7 @@ import { sortCoursesByCategory } from '../../lib/courseSort'
 import { isTooLateToBook, bookingCutoffMessage } from '../../lib/bookingWindow'
 import { bookClass, requestBookingApproval, hasValidTicket, cancelBooking, ticketStarted } from '../../lib/booking'
 import { catStyle } from '../../lib/categoryStyle'
-import { coursesOn as listOn, dayTimes, myHabits, openings, schedulesFor, shortDay, slotStatus } from '../../lib/myClasses'
+import { coursesOn as listOn, daySeatLabel, daySeats, dayTimes, myHabits, openings, schedulesFor, shortDay, slotStatus } from '../../lib/myClasses'
 import { useBookingData } from '../../lib/useBookingData'
 import { courseCards, cardOf, preferredMember, slotOwners } from '../../lib/courseGroups'
 import b from './booking.module.css'
@@ -187,11 +187,17 @@ export default function BookingPanel({ user, initialDate, startMine = false, onC
         {days.map(x => {
           const open = coursesOn(x.key).length > 0
           const on = x.key === date
+          // 남은 자리 — 고르기 전에 보이게(일반 수업 합). 셀 수 없는 날은 예전처럼 점만
+          const seats = ctx ? daySeats(ctx, x.key) : null, seatText = daySeatLabel(seats)
           return (
-            <button key={x.key} data-tap="key" role="option" aria-selected={on} className={`${b.day} ${on ? b.dayOn : ''}`} onClick={() => pickDate(x.key)}>
+            <button key={x.key} data-tap="key" role="option" aria-selected={on} className={`${b.day} ${on ? b.dayOn : ''}`} onClick={() => pickDate(x.key)}
+              aria-label={`${x.num}일 ${x.dow}요일${seatText ? ` · ${seats.kind === 'full' ? '마감' : `${seats.left}자리 남음`}` : ''}`}>
               <span className={b.dayDow}>{x.today ? '오늘' : x.dow}</span>
               <span className={b.dayNum}>{x.num}</span>
-              <span className={b.dayDot} style={{ background: open ? (on ? '#8fe0b4' : '#4aa877') : 'transparent' }} />
+              <span className={b.daySeat}>
+                {seatText ? <span className={seats.kind === 'full' ? b.daySeatOff : seats.left <= 2 ? b.daySeatTight : undefined}>{seatText}</span>
+                  : <span className={b.dayDot} style={{ background: open ? (on ? '#8fe0b4' : '#4aa877') : 'transparent' }} />}
+              </span>
             </button>
           )
         })}

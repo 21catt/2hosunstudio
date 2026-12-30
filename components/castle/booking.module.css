@@ -24,6 +24,11 @@
 .dayDow { font-size: 11px; opacity: 0.75; }
 .dayNum { font-size: 17px; font-weight: 700; }
 .dayDot { width: 6px; height: 6px; border-radius: 3px; }
+/* 날짜 칸 남은 자리 — 점과 같은 높이 칸에 짧은 글(「3자리」·「마감」) */
+.daySeat { height: 13px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; line-height: 1; white-space: nowrap; opacity: 0.82; }
+.daySeatTight { font-weight: 800; color: #a2531c; }
+.dayOn .daySeatTight { color: #ffd9a8; }
+.daySeatOff { opacity: 0.55; }
 
 .steps { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #8a8094; }
 .step { display: flex; align-items: center; gap: 6px; }
@@ -98,6 +103,10 @@
   font: 700 15px 'IBM Plex Sans KR', sans-serif; background: linear-gradient(160deg, #4a4058 0%, #2b2433 60%, #1d1824 100%); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.35), 0 8px 18px rgba(43,36,51,0.28); }
 .nextBook:disabled { opacity: 0.55; cursor: default; }
 .nextMore { min-height: 44px; border: 0; background: none; font: 600 13px 'IBM Plex Sans KR', sans-serif; color: #4f4560; cursor: pointer; touch-action: manipulation; }
+/* 「첫 수업」 띠 — 휴대폰에서는 오른쪽 아래 팔레트 단추(bottom 78~124) 위로 올려 「수업 보기」가 가려지지 않게 */
+@media (max-width: 760px) { .nextCard.firstCard { bottom: 134px; } }
+.firstHead { display: flex; align-items: center; justify-content: space-between; }
+.firstClose { width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 16px; background: none; color: #5c5268; cursor: pointer; display: flex; align-items: center; justify-content: center; touch-action: manipulation; }
 .nextActions { display: flex; gap: 8px; padding-bottom: 8px; }
 .nextGhost { flex: 1; min-height: 44px; border-radius: 14px; border: 1px solid rgba(43,36,51,0.16); background: rgba(255,255,255,0.8); font: 700 14px 'IBM Plex Sans KR', sans-serif; color: #2b2433; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 760px) { .nextCard { left: 12px; right: 12px; bottom: 88px; width: auto; transform: none; } }

@@ -24,7 +24,10 @@ import WaxScenePanel from '../../components/wax/WaxScenePanel'
 import CatTalk from '../../components/CatTalk'
 import { CATEGORY_STYLE } from '../../lib/categoryStyle'
 import MyNextClass from '../../components/castle/MyNextClass'
-import { devLongTerm } from '../../lib/useBookingData'
+import FirstClassBand, { isNewcomer } from '../../components/castle/FirstClassBand'
+import NoticePopup from '../../components/NoticePopup'
+import { daySeatLabel, daySeats, firstOpening } from '../../lib/myClasses'
+import { devFirst, devLongTerm, useBookingData } from '../../lib/useBookingData'
 import { CASTLE_SCENES, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
 import s from './castle.module.css'
 import { setMusicMode, setMusicBase, musicWanted, toggleMusic as flipMusic } from '../../lib/sharedMusic'
@@ -219,6 +222,9 @@ export default function CastlePage() {
   const [user, setUser] = useState(null)
   const [booking, setBooking] = useState(null) // null | { date, mine } — 예약 패널. mine = 「내 수업」 먼저
   const longTermOn = longTerm || devLongTerm()
+  // 홈이 읽는 예약 자료(수업·자리·내 예약) — 주간 줄의 남은 자리와 「첫 수업」 띠가 쓴다. 규칙은 예약 패널과 같다(lib/myClasses)
+  const { ctx: seatCtx, reload: reloadSeats } = useBookingData(user, allowed)
+  const newcomer = devFirst() || isNewcomer(user, seatCtx)   // 가입은 했지만 아직 신청한 적 없는 사람
   // 수업 패널 — 장면을 가리지 않게 기본은 접힘, 펼친 상태는 기억한다
   const [classPick, setClassPick] = useState(null) // 펼친 수업 분류(아이콘)
   useEffect(() => {
@@ -279,10 +285,13 @@ export default function CastlePage() {
       const key = ymd(d)
       const b = bookings.find(x => x.class_date === key)
       const cat = b ? courses.find(c => c.id === b.course_id)?.category : null
-      out.push({ key, dow: DOW[d.getDay()], num: d.getDate(), today: i === 0, dot: b ? (CAT[cat]?.dot || '#f4a9c0') : 'transparent' })
+      // 내 예약이 있는 날 = 점(예전 그대로) · 없는 날 = 남은 자리(「3자리」·「마감」)
+      const seats = !b && seatCtx ? daySeats(seatCtx, key) : null
+      out.push({ key, dow: DOW[d.getDay()], num: d.getDate(), today: i === 0, dot: b ? (CAT[cat]?.dot || '#f4a9c0') : 'transparent',
+        seatText: daySeatLabel(seats), tight: seats?.kind === 'open' && seats.left != null && seats.left <= 2, full: seats?.kind === 'full' })
     }
     return out
-  }, [bookings, courses])
+  }, [bookings, courses, seatCtx])
 
   // 수업 — 아이콘 분류별 묶음(이름이 같은 수업은 하나로). 열린 수업이 없는 분류는 아이콘을 숨긴다
   const classMenu = useMemo(() => CLASS_MENU.map(m => {
@@ -372,10 +381,13 @@ export default function CastlePage() {
         <div className={s.weekHead}><span>이번 주 일정</span><a href="/student/calendar">달력 전체 보기 →</a></div>
         <div className={s.days}>
           {week.map(d => (
-            <button key={d.key} data-tap="key" onClick={() => openBooking(d.key)} aria-label={`${d.num}일 예약하기`} className={`${s.day} ${d.today ? s.today : ''}`}>
+            <button key={d.key} data-tap="key" onClick={() => openBooking(d.key)} aria-label={`${d.num}일 예약하기${d.seatText ? ` · ${d.full ? '마감' : `${d.seatText} 남음`}` : ''}`} className={`${s.day} ${d.today ? s.today : ''}`}>
               <span className={s.dayDow}>{d.today ? '오늘' : d.dow}</span>
               <span className={s.dayNum}>{d.num}</span>
-              <span className={s.dot} style={{ background: d.dot }} />
+              <span className={s.daySeat}>
+                {d.seatText ? <span className={d.full ? s.daySeatOff : d.tight ? s.daySeatTight : undefined}>{d.seatText}</span>
+                  : <span className={s.dot} style={{ background: d.dot }} />}
+              </span>
             </button>
           ))}
         </div>
@@ -592,12 +604,19 @@ export default function CastlePage() {
         <CatTalk place="castle" user={user} cat={catInfo} nextBooking={next || null} anchorRef={catAnchorRef} controlRef={talkRef} />}
 
       {booking && (
-        <BookingPanel key={booking.date} user={user} initialDate={booking.date} startMine={booking.mine} onClose={() => setBooking(null)}
+        <BookingPanel key={booking.date} user={user} initialDate={booking.date} startMine={booking.mine} onClose={() => { setBooking(null); reloadSeats() }}
           onBooked={() => { if (user) loadMine(user) }} />
       )}
 
       {/* 장기 수강생 — 늘 가던 수업 바로 예약 */}
       {!booking && !sceneOpen && longTermOn && <MyNextClass user={user} onMore={() => openBooking()} onBooked={() => { if (user) loadMine(user) }} />}
+
+      {/* 아직 수업을 신청한 적 없는 가입자 — 가까운 빈자리 하나(닫으면 그날은 안 뜬다) */}
+      {!booking && !sceneOpen && !longTermOn && newcomer && <FirstClassBand ctx={seatCtx} onOpen={ds => openBooking(ds)} />}
+
+      {/* 접속 안내 팝업(새해 인사 등 — lib/notices). 단추를 누르면 예약 패널로.
+          오늘 수업이 이미 마감이면 빈 화면이 열리므로 가장 가까운 빈자리 날짜로 연다(장기 수강생은 「내 수업」 먼저) */}
+      <NoticePopup onAction={() => openBooking(longTermOn || !seatCtx ? undefined : firstOpening(seatCtx, ymd(new Date()))?.ds)} newcomer={newcomer} />
 
       {/* 아래 — 기타 기능 */}
       <nav className={`${s.dock} ${s.glass}`} aria-label="기타 기능">

@@ -5,20 +5,26 @@ import { activePopupNotice, noticeDismissed, dismissNotice } from '../lib/notice
 // 접속하면 한 번 뜨는 안내 팝업(휴무·행사). 로그인 여부와 무관하게 보인다 —
 // 처음 온 사람도 "오늘 문 여나"를 알아야 한다.
 // ⚠️ 문서·계정을 건드리지 않는다(닫음 기억 = 그 기기 localStorage).
-export default function NoticePopup() {
+// onAction = 공지에 단추(action)가 있을 때 누르면 할 일(예: 예약 패널 열기) · newcomer = 아직 수업 신청 전인 가입자(단추 글이 달라진다)
+export default function NoticePopup({ onAction, newcomer = false }) {
   const [notice, setNotice] = useState(null)
 
   useEffect(() => {
     const d = new Date()
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    let today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    // 개발 서버 전용 — ?today=2027-01-02 로 그날의 공지를 미리 본다(배포 빌드에선 이 분기가 없다)
+    if (process.env.NODE_ENV === 'development') today = new URLSearchParams(window.location.search).get('today') || today
     const n = activePopupNotice(today)
     if (n && !noticeDismissed(n.id)) setNotice(n)
   }, [])
 
   if (!notice) return null
 
-  const close = () => setNotice(null)
   const closeForever = () => { dismissNotice(notice.id); setNotice(null) }
+  // once = 한 번 보면 끝나는 인사 — 어떻게 닫든 다시 뜨지 않는다
+  const close = notice.once ? closeForever : () => setNotice(null)
+  const action = notice.action && onAction ? notice.action : null
+  const act = () => { closeForever(); onAction() }
 
   return (
     <div onClick={close}
@@ -72,17 +78,17 @@ export default function NoticePopup() {
           </div>
         )}
 
-        <button onClick={close}
+        <button onClick={action ? act : close}
           style={{ width:'100%', marginTop:18, padding:'12px 0', borderRadius:16, border:'none',
             background:'var(--ac)', color:'#fff', fontSize:14, fontWeight:800, cursor:'pointer',
             fontFamily:'Nunito,sans-serif' }}>
-          확인
+          {action ? ((newcomer && action.labelNew) || action.label) : '확인'}
         </button>
 
-        <button onClick={closeForever}
+        <button onClick={action ? close : closeForever}
           style={{ marginTop:9, background:'none', border:'none', color:'var(--tmu)',
             fontSize:11.5, fontWeight:700, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
-          다시 보지 않기
+          {action ? '닫기' : '다시 보지 않기'}
         </button>
       </div>
     </div>

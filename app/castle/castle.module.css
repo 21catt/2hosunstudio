@@ -37,6 +37,11 @@
 .dayDow { font-size: 11px; opacity: 0.7; }
 .dayNum { font-size: 18px; font-weight: 700; }
 .dot { width: 6px; height: 6px; border-radius: 3px; }
+/* 주간 줄 남은 자리 — 점과 같은 높이 칸에 짧은 글(「3자리」·「마감」) */
+.daySeat { height: 13px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; line-height: 1; white-space: nowrap; opacity: 0.82; }
+.daySeatTight { font-weight: 800; color: #a2531c; }
+.today .daySeatTight { color: #ffd9a8; }
+.daySeatOff { opacity: 0.55; }
 .today { background: linear-gradient(160deg, #4a4058, #2b2433 60%, #1d1824); color: #fff;
   box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.3), 0 8px 18px rgba(43,36,51,0.3); }
 
