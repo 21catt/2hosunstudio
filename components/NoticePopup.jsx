@@ -1,7 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { activePopupNotice, noticeDismissed, dismissNotice } from '../lib/notices'
+import { holdMusic, musicWanted } from '../lib/sharedMusic'
 
 // 3D 캐릭터(공지의 model) — 팝업이 뜰 때만 내려받는다
 const NewYearSheep = dynamic(() => import('./NewYearSheep'), { ssr: false })
@@ -13,6 +14,37 @@ const NewYearSheep = dynamic(() => import('./NewYearSheep'), { ssr: false })
 export default function NoticePopup({ onAction, newcomer = false }) {
   const [notice, setNotice] = useState(null)
   const [modelFail, setModelFail] = useState(false)   // 3D 를 못 그리면 그림으로 대신
+  // 팝업 음악(공지의 music) — 떠 있는 동안만 작게 되풀이. 브라우저 규칙상 화면을 처음 누르는 순간부터 들린다.
+  // 「♪ 음악」을 꺼 둔 사람(2hs_castle_music = '0')에겐 처음부터 꺼져 있다. 그동안 홈 배경음악은 쉰다(lib/sharedMusic holdMusic).
+  const audioRef = useRef(null)
+  const [soundOn, setSoundOn] = useState(true)
+  const music = notice?.music || null
+  useEffect(() => {
+    if (!music) return
+    const a = new Audio(music.src); a.loop = true; a.volume = 0.45; a.preload = 'auto'
+    audioRef.current = a
+    const want = musicWanted(); setSoundOn(want)
+    holdMusic(true)
+    const play = () => { if (audioRef.current === a && a.dataset.on !== '0') a.play().catch(() => {}) }
+    a.dataset.on = want ? '1' : '0'
+    play()
+    const EV = ['pointerdown', 'keydown']
+    EV.forEach(n => window.addEventListener(n, play, true))
+    const vis = () => { if (document.hidden) a.pause(); else play() }
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      EV.forEach(n => window.removeEventListener(n, play, true)); document.removeEventListener('visibilitychange', vis)
+      audioRef.current = null
+      // 닫을 때 뚝 끊기지 않게 0.4초에 걸쳐 줄인다
+      let v = a.volume; const t = setInterval(() => { v -= 0.06; if (v <= 0) { clearInterval(t); a.pause(); a.src = '' } else a.volume = v }, 50)
+      holdMusic(false)
+    }
+  }, [music])
+  const toggleSound = () => {
+    const a = audioRef.current; if (!a) return
+    const on = !soundOn; setSoundOn(on); a.dataset.on = on ? '1' : '0'
+    if (on) a.play().catch(() => {}); else a.pause()
+  }
 
   useEffect(() => {
     const d = new Date()
@@ -100,6 +132,19 @@ export default function NoticePopup({ onAction, newcomer = false }) {
             fontSize:11.5, fontWeight:700, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
           {action ? '닫기' : '다시 보지 않기'}
         </button>
+
+        {music && (
+          <div style={{ marginTop:10, display:'flex', alignItems:'center', justifyContent:'center', gap:8, flexWrap:'wrap',
+            fontSize:10, fontWeight:600, color: pal.mute || 'var(--tmu)', lineHeight:1.5, fontFamily:'Nunito,sans-serif' }}>
+            <button onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? '팝업 음악 끄기' : '팝업 음악 켜기'}
+              style={{ border:`1px solid ${pal.border || 'rgb(var(--ac-rgb) / 0.25)'}`, background:'none', borderRadius:999, padding:'3px 9px',
+                fontSize:10.5, fontWeight:800, color: pal.sub || 'var(--tm)', cursor:'pointer', fontFamily:'inherit' }}>
+              {soundOn ? '♪ 음악' : '♪ 음악 끔'}
+            </button>
+            {/* 출처 표기(CC BY) — 곡 이름 · 만든 사람 · 사용 조건 */}
+            <span>“{music.title}” {music.by} · <a href={music.licenseUrl} target="_blank" rel="noreferrer" style={{ color:'inherit' }}>{music.license}</a></span>
+          </div>
+        )}
       </div>
     </div>
   )
