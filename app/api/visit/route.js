@@ -22,3 +22,21 @@ export async function POST(req) {
     return NextResponse.json({ ok: false })
   }
 }
+
+// 관리자·수강생이 로그인 전에 둘러본 기록 지우기 — VisitPing 이 로그인한 것을 처음 본 때 부른다. { id } + 로그인 토큰
+// 가입한 날까지의 기록은 남긴다: 그때는 정말 비가입 방문자였다. 기존 회원은 가입일이 오래전이라 전부 지워진다.
+export async function DELETE(req) {
+  if (process.env.NODE_ENV !== 'production') return NextResponse.json({ ok: true })
+  const token = req.headers.get('authorization')?.replace('Bearer ', '')
+  const body = await req.json().catch(() => null)
+  if (!token || !isVisitorId(body?.id)) return NextResponse.json({ ok: false }, { status: 400 })
+  try {
+    const { data: { user } } = await supabaseAdmin.auth.getUser(token)
+    if (!user) return NextResponse.json({ ok: false }, { status: 401 })
+    const { error } = await supabaseAdmin.from('guest_visits').delete()
+      .eq('visitor_id', body.id).gt('day', kstDay(Date.parse(user.created_at)))
+    return NextResponse.json({ ok: !error })
+  } catch {
+    return NextResponse.json({ ok: false })
+  }
+}
