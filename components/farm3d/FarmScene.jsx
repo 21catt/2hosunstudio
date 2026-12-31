@@ -331,12 +331,26 @@ export default function FarmScene(props) {
     const rain = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 3),
       new THREE.MeshBasicMaterial({ color: 0x8fb8f0, transparent: true, opacity: 0.75 }), DROPS)
     rain.visible = false; scene.add(rain)
+    // 눈 오는 날(props.snow) = 같은 자리에 빗줄기 대신 눈송이 — 천천히, 살랑거리며, 흙은 젖지 않는다
+    const snowFx = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.034, 0),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }), DROPS)
+    snowFx.visible = false; scene.add(snowFx)
+    let snowing = false
     const drops = Array.from({ length: DROPS }, () => ({ x: 0, y: -9, z: 0, v: 0 }))
     let rainUntil = 0
     const tmpM = new THREE.Matrix4()
     function startRain() {
-      rainUntil = performance.now() + 4000; rain.visible = true
-      for (const d of drops) { d.x = (Math.random() - 0.5) * 5.6; d.z = (Math.random() - 0.5) * 5.6; d.y = 2.8 + Math.random() * 2; d.v = 4 + Math.random() * 2 }
+      snowing = !!propsRef.current.snow
+      const wide = SIZE + (propsRef.current.house ? EXT : 0)   // 넓어진 섬(집터)까지 덮는다
+      const ox = propsRef.current.house ? EXT / 2 : 0
+      rainUntil = performance.now() + (snowing ? 13000 : 4000)
+      rain.visible = !snowing; snowFx.visible = snowing
+      for (const d of drops) {
+        d.x = ox + (Math.random() - 0.5) * (snowing ? wide : 5.6); d.z = (Math.random() - 0.5) * 5.6
+        d.y = snowing ? 0.2 + Math.random() * 4.6 : 2.8 + Math.random() * 2
+        d.v = snowing ? 0.35 + Math.random() * 0.45 : 4 + Math.random() * 2
+        d.ph = Math.random() * 6.28
+      }
     }
 
     // ── 부모 데이터 반영 ──
@@ -418,14 +432,21 @@ export default function FarmScene(props) {
       hemi.color.setRGB(1, 0.96 - nightMix * 0.2, 0.92 + nightMix * 0.05)
       lamp.intensity = nightMix * 3; signMat.emissiveIntensity = nightMix * 1.2
 
-      const raining = now < rainUntil
+      const falling = now < rainUntil
+      const raining = falling && !snowing   // 눈은 흙을 적시지 않고 벌레도 쫓지 않는다
       for (const p of plots) {
         p.wet = raining ? 1 : Math.max(0, p.wet - dt * 0.12)
         p.soil.material.color.copy(soilColor).lerp(wetColor, p.wet)
         for (const c of p.plant.children) if (c.userData.ring) { c.material.opacity = 0.45 + Math.sin(t * 3) * 0.35; c.scale.setScalar(1 + Math.sin(t * 3) * 0.06) }
         if (!reduce) p.plant.rotation.z = Math.sin(t * 1.4 + p.x) * 0.04
       }
-      if (!raining && rain.visible) rain.visible = false
+      if (!falling && rain.visible) rain.visible = false
+      if (!falling && snowFx.visible) snowFx.visible = false
+      if (snowFx.visible) {
+        drops.forEach((d, i) => { d.y -= d.v * dt; if (d.y < 0.05) d.y = 4.2 + Math.random() * 0.8
+          tmpM.makeTranslation(d.x + Math.sin(t * 0.9 + d.ph) * 0.14, d.y, d.z + Math.cos(t * 0.7 + d.ph) * 0.1); snowFx.setMatrixAt(i, tmpM) })
+        snowFx.instanceMatrix.needsUpdate = true
+      }
       if (rain.visible) {
         drops.forEach((d, i) => { d.y -= d.v * dt; if (d.y < 0.05) d.y = raining ? 2.8 + Math.random() : -9
           tmpM.makeTranslation(d.x, d.y, d.z); rain.setMatrixAt(i, tmpM) })

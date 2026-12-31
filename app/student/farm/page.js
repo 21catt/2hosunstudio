@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
 import StudentNav from '../../../components/StudentNav'
@@ -175,7 +175,11 @@ export default function FarmPage() {
     Promise.all([topGameScores('colormix', 3), topGameScores('colortetris', 3)]).then(([m, t]) => { if (alive) setRanks({ mix: m, tetris: t }) })
     return () => { alive = false }
   }, [gameOpen, tetrisOpen])
-  const weather = useTodayWeather() // 홈과 동일 날씨 소스
+  const liveWeather = useTodayWeather()
+  // 개발 확인용: ?snow=1 = 눈 오는 날로 본다(배포판에서는 무시)
+  const [devSnow, setDevSnow] = useState(false)
+  useEffect(() => { if (process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('snow') === '1') setDevSnow(true) }, [])
+  const weather = useMemo(() => devSnow ? { icon: '🌨', temp: -2, code: 73 } : liveWeather, [devSnow, liveWeather]) // 홈과 동일 날씨 소스
   const gamesRef = useRef(null)     // 미니게임 섹션 스크롤 타깃
   // 오늘 실제 날씨가 비/눈이면 밭에도 은은하게 내림
   useEffect(() => {
@@ -183,7 +187,9 @@ export default function FarmPage() {
     const c = weather.code
     const precip = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 || (c >= 71 && c <= 77) || c === 85 || c === 86
     if (!precip) return
-    const iv = setInterval(() => spawnFx('rain', { x: 10 + Math.random() * 80, y: 6 + Math.random() * 12 }), 4800)
+    const snow = (c >= 71 && c <= 77) || c === 85 || c === 86   // 눈 오는 날 = 빗줄기 대신 눈송이
+    if (snow) spawnFx('snow', { x: 50, y: 4 })
+    const iv = setInterval(() => spawnFx(snow ? 'snow' : 'rain', snow ? { x: 50, y: 4 } : { x: 10 + Math.random() * 80, y: 6 + Math.random() * 12 }), snow ? 3200 : 4800)
     return () => clearInterval(iv)
   }, [weather]) // eslint-disable-line
   const weedRef = useRef(null)
@@ -203,7 +209,7 @@ export default function FarmPage() {
   function spawnFx(type, extra = {}) {
     const id = Date.now() + Math.random()
     setFx(f => [...f, { id, type, ...extra }])
-    setTimeout(() => setFx(f => f.filter(e => e.id !== id)), 2000)
+    setTimeout(() => setFx(f => f.filter(e => e.id !== id)), type === 'snow' ? 6500 : 2000)
   }
 
   // 하늘 요소 클릭 → 클릭한 지점(% 좌표)에 이펙트
@@ -375,6 +381,9 @@ export default function FarmPage() {
         .ray { position:absolute; width:9px; height:9px; animation: rayOut 0.7s ease-out forwards; }
         @keyframes dropFall { 0%{opacity:1; transform:translateY(0)} 80%{opacity:1} 100%{opacity:0; transform:translateY(330px)} }
         .drop { position:absolute; width:4px; height:11px; animation: dropFall 1.3s linear forwards; }
+        @keyframes flakeFall { 0%{opacity:0; transform:translate(0,0)} 12%{opacity:1} 50%{transform:translate(9px,170px)} 85%{opacity:1} 100%{opacity:0; transform:translate(-5px,350px)} }
+        .flake { position:absolute; border-radius:50%; background:#fff; box-shadow:0 0 4px rgba(255,255,255,.9), 0 0 0 1px rgba(120,140,170,.18); opacity:0; animation: flakeFall 5.6s linear forwards; }
+        @media (prefers-reduced-motion: reduce) { .flake { animation:none; opacity:.9; } }
         @keyframes noteUp { 0%{opacity:0; transform:translateY(5px)} 25%{opacity:1} 100%{opacity:0; transform:translateY(-28px)} }
         .note { position:absolute; font-size:15px; font-weight:800; animation: noteUp 1.3s ease-out forwards; }
         @keyframes catWalk { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
@@ -451,6 +460,13 @@ export default function FarmPage() {
                 {Array.from({length:12}).map((_,i)=>(
                   <span key={i} className="drop" style={{ left:`${e.x - 9 + (i%6)*3.6}%`, top:`${(e.y ?? 13) + 2}%`, background:'var(--g3)', animationDelay:`${(i%4)*0.12 + Math.floor(i/6)*0.28}s` }}/>
                 ))}
+              </div>
+            ))}
+            {fx.filter(e=>e.type==='snow').map(e => (
+              <div key={e.id}>
+                {Array.from({length:16}).map((_,i)=>{ const sz = 4 + (i*5)%5; return (
+                  <span key={i} className="flake" style={{ left:`${(i*37 + 11)%96 + 2}%`, top:`${(e.y ?? 4) + (i%4)*3}%`, width:sz, height:sz, animationDelay:`${(i%8)*0.38}s` }}/>
+                )})}
               </div>
             ))}
             {fx.filter(e=>e.type==='note').map(e => (

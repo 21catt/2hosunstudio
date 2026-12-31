@@ -27,6 +27,7 @@ import s from './farm3d.module.css'
 const FarmScene = dynamic(() => import('../../../components/farm3d/FarmScene'), { ssr: false })
 
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86   // 눈 오는 날 = 빗줄기 대신 눈송이
 const isPrecip = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 || (c >= 71 && c <= 77) || c === 85 || c === 86
 
 export default function Farm3DPage() {
@@ -61,7 +62,11 @@ export default function Farm3DPage() {
   const devRef = useRef(false)
   const busyRef = useRef(false)
   const tagTimer = useRef(0)
-  const weather = useTodayWeather()
+  const liveWeather = useTodayWeather()
+  // 개발 확인용: ?snow=1 = 눈 오는 날로 본다(배포판에서는 무시)
+  const [devSnow, setDevSnow] = useState(false)
+  useEffect(() => { if (process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('snow') === '1') setDevSnow(true) }, [])
+  const weather = useMemo(() => devSnow ? { icon: '🌨', temp: -2, code: 73 } : liveWeather, [devSnow, liveWeather])
   // 냥이 일 — 물주기·밭갈기(누를 때마다 숫자를 올려 장면에 알린다) · 낮잠(켜고 끄기)
   const [waterKey, setWaterKey] = useState(0)
   const [tillKey, setTillKey] = useState(0)
@@ -173,7 +178,7 @@ export default function Farm3DPage() {
     if (!st?.rewarded || !flowers) { setWaterKey(k => k + 1); return showTag('작물이 시원해해요 (작물은 출석으로 자라요)', x, y) }
     const raining = !!(weather && isPrecip(weather.code))
     const r = waterFlowers(flowers, Date.now(), raining)
-    if (r.reason === 'rain') return showTag('오늘은 비가 와서 물을 안 줘도 돼요 ☔', x, y)
+    if (r.reason === 'rain') return showTag(isSnow(weather.code) ? '오늘은 눈이 와서 물을 안 줘도 돼요 ⛄' : '오늘은 비가 와서 물을 안 줘도 돼요 ☔', x, y)
     if (r.reason === 'done') return showTag(`꽃 ${FLOWER.COUNT}송이가 다 피었어요 🌸`, x, y)
     if (r.reason === 'soon') return showTag(`흙이 아직 촉촉해요 · ${r.waitMin >= 60 ? `${Math.floor(r.waitMin / 60)}시간 ${r.waitMin % 60}분` : `${r.waitMin}분`} 뒤에 주세요`, x, y)
     weedRef.current = { ...st, flowers: r.flowers }
@@ -225,7 +230,7 @@ export default function Farm3DPage() {
   useEffect(() => {
     if (!weather || !isPrecip(weather.code)) return
     setRainKey(k => k + 1)
-    const iv = setInterval(() => setRainKey(k => k + 1), 14000)
+    const iv = setInterval(() => setRainKey(k => k + 1), isSnow(weather.code) ? 12000 : 14000)   // 눈은 끊기지 않고 내린다
     return () => clearInterval(iv)
   }, [weather])
 
@@ -343,6 +348,7 @@ export default function Farm3DPage() {
 
   // 꽃밭 모습(보상 받은 학생만) — 오늘 몫은 아직 정산 전이라 따로
   const rainingNow = !!(weather && isPrecip(weather.code))
+  const snowNow = !!(weather && isSnow(weather.code))
   const fView = useMemo(() => flowers ? flowerView(flowers, Date.now(), rainingNow) : null, [flowers, rainingNow]) // flowers = 보상 받은 학생만 채워진다
 
   // 목재·집 — 안 열린 사람에겐 null(장면·현황 어디에도 없다)
@@ -362,7 +368,7 @@ export default function Farm3DPage() {
         </div>
       ) : (
         <FarmScene plots={plots} crop={activeCat.crop} catImg={activeCat.img} weeds={weedView}
-          night={night} rainKey={rainKey} walkKey={walkKey} reducedMotion={reducedMotion}
+          night={night} rainKey={rainKey} snow={snowNow} walkKey={walkKey} reducedMotion={reducedMotion}
           flowers={fView} house={houseView} buildKey={buildKey} waterKey={waterKey} tillKey={tillKey} nap={nap}
           catAnchorRef={catAnchorRef} onPick={onPick} onFail={() => setFallback(true)} />
       )}
@@ -440,7 +446,7 @@ export default function Farm3DPage() {
               : <span>열 송이가 다 피었어요 — 드로잉노트를 받으러 오세요</span>}
             <div className={s.flowerBar}><i style={{ width: `${(fView.bloomed + (fView.current ? fView.progress : 0)) / FLOWER.COUNT * 100}%` }} /></div>
             {fView.current && (fView.rainToday
-              ? <span>☔ 오늘은 비가 와서 물을 안 줘도 돼요</span>
+              ? <span>{snowNow ? '⛄ 오늘은 눈이 와서 물을 안 줘도 돼요' : '☔ 오늘은 비가 와서 물을 안 줘도 돼요'}</span>
               : <span className={s.drops}>오늘 물&nbsp;{Array.from({ length: FLOWER.BEST }, (_, i) => <span key={i} className={i < fView.todayWater ? s.on : ''} />)}
                   &nbsp;{fView.todayWater > FLOWER.BEST ? '너무 많아요' : fView.todayWater === FLOWER.BEST ? '딱 좋아요' : '하루 세 번이 딱 좋아요'}</span>)}
           </div>
@@ -459,7 +465,7 @@ export default function Farm3DPage() {
         )}
         {weedReward && <div className={s.reward}>🎁 잡초 {WEED.REWARD_AT}개! 드로잉노트 + 연필을 받으러 오세요</div>}
         <div className={s.row}>
-          <button className={s.btn} onClick={() => setRainKey(k => k + 1)}>비 내리기</button>
+          <button className={s.btn} onClick={() => setRainKey(k => k + 1)}>{snowNow ? '눈 내리기' : '비 내리기'}</button>
           <button className={s.btn} onClick={() => setNight(n => !n)}>{night ? '낮으로' : '밤으로'}</button>
         </div>
         <a href="/student/settings" className={s.link}>농부냥 바꾸기 · 설정</a>
