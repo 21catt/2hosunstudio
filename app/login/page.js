@@ -204,6 +204,10 @@ export default function LoginPage() {
         <p className={s.logo}>2HOSUN<br />STUDIO</p>
         <h1 className={s.h1}>다시 만나서 반가워요</h1>
         <p className={s.sub}>어떤 계정으로 들어갈까요?</p>
+        <button type="button" className={`${s.row} ${s.pick}`} onClick={() => router.push('/signup?guest=1')}>
+          <span className={s.bubble}>{ICONS.guest}</span>
+          <span className={s.txt}><b>가볍게 둘러보기</b><i>이름과 연락처만 · 가입 없이</i></span><em>›</em>
+        </button>
         {[
           { id:'student', icon:'student', tone:s.pink, name:'수강생', desc:'수업 예약 · 출석 · 냥밭' },
           { id:'artist', icon:'artist', tone:s.mint, name:'전시 참여 작가', desc:'회의 일정 · 냥밭 활동' },
@@ -214,7 +218,7 @@ export default function LoginPage() {
             <span className={s.txt}><b>{r.name}</b><i>{r.desc}</i></span><em>›</em>
           </button>
         ))}
-        <button type="button" className={s.ghost} onClick={() => router.push('/signup')}>처음이에요 · 가입하거나 둘러보기</button>
+        <button type="button" className={s.ghost} onClick={() => router.push('/signup')}>처음이에요 · 가입하기</button>
         <p className={s.note}>
           <button type="button" className={s.link} onClick={() => pickRole('teacher')}>강사 로그인</button> ·{' '}
           <button type="button" className={s.link} onClick={() => pickRole('admin')}>관리자 로그인</button> ·{' '}

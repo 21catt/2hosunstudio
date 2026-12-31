@@ -90,6 +90,9 @@ export default function JoinStart({ onRole, go }) {
   const [guest, setGuest] = useState(null)
   // 이 기기에서 이미 비회원으로 들어온 적이 있으면 두 칸을 채워 둔다
   useEffect(() => { const g = getGuest(); if (g) { setGuest(g); setName(g.name); setPhone(g.phone) } }, [])
+  // 로그인 첫 화면의 「가볍게 둘러보기」(/signup?guest=1)로 오면 두 칸 화면부터 — 뒤로 = 로그인으로
+  const [fromLogin, setFromLogin] = useState(false)
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('guest') === '1') { setFromLogin(true); setView('guest') } }, [])
 
   async function submitGuest(e) {
     e?.preventDefault()
@@ -105,7 +108,7 @@ export default function JoinStart({ onRole, go }) {
 
   if (view === 'guest') return (
     <main className={s.page}>
-      <button className={s.back} onClick={() => { setError(''); setView('start') }} aria-label="뒤로">‹</button>
+      <button className={s.back} onClick={() => { if (fromLogin) return go('/login'); setError(''); setView('start') }} aria-label="뒤로">‹</button>
       <form className={s.card} onSubmit={submitGuest} noValidate>
         <div className={`${s.bubble} ${s.big}`}>{ICONS.guest}</div>
         <h1 className={s.h1}>뭐라고 불러 드릴까요?</h1>
@@ -135,11 +138,11 @@ export default function JoinStart({ onRole, go }) {
         <p className={s.sub}>지금 바로 할 수 있는 것</p>
         <button className={s.row} onClick={() => go('/student/calendar')}>
           <span className={s.bubble}>{ICONS.calendar}</span>
-          <span className={s.txt}><b>수업 달력 보기</b><i>이번 달 수업과 남은 자리</i></span><em>›</em>
+          <span className={s.txt}><b>수업 달력 보기</b><i>날짜와 시간을 고르면 바로 신청돼요</i></span><em>›</em>
         </button>
-        <button className={s.row} onClick={() => go('/student/calendar')}>
+        <button className={s.row} onClick={() => go('/student/calendar?cat=oneday')}>
           <span className={`${s.bubble} ${s.pink}`}>{ICONS.spark}</span>
-          <span className={s.txt}><b>원데이 신청</b><i>날짜를 고르면 적어 둔 연락처로 요청돼요</i></span><em>›</em>
+          <span className={s.txt}><b>원데이 신청</b><i>가까운 원데이 수업부터 보여 드려요</i></span><em>›</em>
         </button>
         <button className={s.row} onClick={() => go('/intro')}>
           <span className={`${s.bubble} ${s.mint}`}>{ICONS.pin}</span>

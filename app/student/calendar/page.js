@@ -1,5 +1,5 @@
 'use client'
-import { getGuest } from '../../../lib/guest'
+import { getGuest, guestProfile, saveGuest } from '../../../lib/guest'
 import { useState, useEffect, useRef, useId, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
@@ -209,7 +209,22 @@ export default function CalendarPage() {
     if (p) setPendingCourse(p)
     const dw = q.get('dow'), st = q.get('start')
     if (dw != null && st) setPendingSlot({ dow: parseInt(dw, 10), start: st })
+    if (!p && q.get('cat')) setPendingCat(q.get('cat'))   // ?cat=oneday — 그 종류의 가장 가까운 수업부터(비회원 환영 화면 「원데이 신청」)
   }, [])
+
+  const [pendingCat, setPendingCat] = useState(null)
+  useEffect(() => {
+    if (!pendingCat || deepLinkApplied.current || classes.length === 0) return
+    deepLinkApplied.current = true
+    let best = null
+    for (const c of classes.filter(c => c.category === pendingCat)) {
+      const d = findNextOpenDate(c, lockedDates, null)
+      if (d && (!best || d < best.d)) best = { c, d }
+    }
+    if (!best) { setPendingCat(null); return }   // 그 종류 수업이 없으면 평소처럼
+    setYear(best.d.getFullYear()); setMonth(best.d.getMonth()); setSelectedDay(best.d.getDate())
+    setSelCat(best.c.category); setSelCourse(best.c); setSelSchedule(null)
+  }, [pendingCat, classes])
 
   // 홈 날짜 스트립 딥링크 (?date=YYYY-MM-DD)
   useEffect(() => {
@@ -238,8 +253,9 @@ export default function CalendarPage() {
   // 최초 로드: 딥링크가 없으면 오늘 날짜의 첫 수업 시간표까지 자동으로 펼침
   useEffect(() => {
     if (classes.length === 0 || pendingCourse || selCat || selCourse) return
+    if (pendingCat && classes.some(c => c.category === pendingCat)) return
     autoSelectFirst(selectedDay)
-  }, [classes])
+  }, [classes, pendingCat])
 
   async function loadData(userId) {
     const today = new Date().toISOString().split('T')[0]
@@ -568,13 +584,18 @@ export default function CalendarPage() {
   // 미가입자 예약 요청 전송 — 관리자 전원에게 인앱알림 + 푸시 + 카톡(수업 문의와 동일 채널)
   async function sendGuestRequest() {
     if (!guestReq) return
-    const nm = gName.trim(), phone = gPhone.trim()
-    if (!nm || !phone) { alert('이름과 연락처를 입력해 주세요 🐾'); return }
+    const gp = guestProfile(gName, gPhone)
+    if (!gp.ok) { alert(gp.error); return }
+    const nm = gp.name, phone = gp.phone
+    saveGuest(gp)   // 다음 신청 때 다시 적지 않게(lib/guest)
     setGSending(true)
     try {
       const { course, schedule, date } = guestReq
       const when = `${date} ${schedule.start_time}~${schedule.end_time}`
-      const body = `[미가입 예약요청] ${nm}님\n수업: ${course.name}\n일시: ${when}\n연락처: ${phone}\n※ 미가입자 요청 — 연락 후 확정·안내 필요`
+      const oneday = course.category === 'oneday'
+      const body = oneday
+        ? `[비회원 원데이 신청] ${nm}님\n수업: ${course.name}\n일시: ${when}\n금액: ${(course.price || 0).toLocaleString()}원\n연락처: ${phone}\n※ 비회원 신청 — 연락해 입금 안내·확정 필요`
+        : `[비회원 수업 신청] ${nm}님\n수업: ${course.name}\n일시: ${when}\n연락처: ${phone}\n※ 비회원 신청 — 연락 후 확정·안내 필요`
       // ⚠️ 로그인 전 화면이라 브라우저는 운영진 목록을 못 읽는다(예전엔 받는 사람 0명 = 전달 0건).
       //    서버가 대상 찾기·알림·푸시·카톡을 한 번에 하고, 전달됐을 때만 「전달됐어요」.
       const r = await sendStaffAlert({ kind: 'guest_booking_request', body, courseId: course.id, scheduleId: schedule.id })
@@ -1309,7 +1330,9 @@ export default function CalendarPage() {
                 <div className={bk.ctaBar}>
                   <button className={bk.cta} onClick={handleBook} disabled={bookBusy}>
                     {bookBusy ? '예약 처리 중…' : !user
-                      ? `${selCourse?.name} ${selSchedule?.start_time}~${selSchedule?.end_time} 예약 요청 🐾`
+                      ? (selCourse?.category === 'oneday'
+                          ? `원데이 신청 · ${(selCourse?.price || 0).toLocaleString()}원`
+                          : `${selCourse?.name} ${selSchedule?.start_time}~${selSchedule?.end_time} 신청하기`)
                       : selCourse?.category === 'oneday'
                         ? `원데이 신청 · ${(selCourse?.price || 0).toLocaleString()}원 (계약금 입금)`
                         : (selCourse?.category === 'meeting' || hasValidTicket())
@@ -1375,8 +1398,8 @@ export default function CalendarPage() {
           <div onClick={e=>e.stopPropagation()} style={{ background:'var(--surf)', borderRadius:20, padding:'22px 20px 18px', width:'100%', maxWidth:340, boxShadow:'0 12px 40px rgba(0,0,0,0.35)' }}>
             {!gSent ? (
               <>
-                <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:4 }}>예약 요청 📩</div>
-                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>미가입자는 예약 요청으로 진행돼요. 관리자가 확인 후 연락드려요 🐾</div>
+                <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:4 }}>{guestReq.course.category === 'oneday' ? '원데이 신청' : '수업 신청'}</div>
+                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>가입 없이 이름과 연락처로 신청돼요. 운영진이 확인하고 이 번호로 연락드려요.{guestReq.course.category === 'oneday' ? ' 입금 안내도 그때 드려요.' : ''}</div>
                 <div style={{ background:'var(--acBg)', borderRadius:12, padding:'10px 12px', marginBottom:14 }}>
                   <div style={{ fontSize:13, fontWeight:800, color:'var(--acTx)' }}>{guestReq.course.name}</div>
                   <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginTop:2 }}>{guestReq.date} · {guestReq.schedule.start_time}~{guestReq.schedule.end_time}</div>
@@ -1387,7 +1410,7 @@ export default function CalendarPage() {
                   style={{ width:'100%', height:44, background:'var(--bg)', border:'1.5px solid var(--g2)', borderRadius:12, padding:'0 14px', fontSize:13, color:'var(--td)', fontFamily:'Nunito,sans-serif', outline:'none', boxSizing:'border-box', marginBottom:14 }}/>
                 <button onClick={sendGuestRequest} disabled={gSending}
                   style={{ width:'100%', padding:'13px', background:'var(--ac)', color:'#fff', border:'none', borderRadius:12, fontSize:13.5, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif', opacity:gSending?0.6:1 }}>
-                  {gSending ? '보내는 중…' : '예약 요청 보내기'}
+                  {gSending ? '보내는 중…' : '신청 보내기'}
                 </button>
                 <button onClick={()=>router.push('/signup')} style={{ width:'100%', marginTop:8, padding:'11px', background:'none', color:'var(--ac)', border:'1.5px solid var(--g2)', borderRadius:12, fontSize:12.5, fontWeight:700, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
                   가입하면 바로 예약돼요 → 가입하기
@@ -1396,9 +1419,9 @@ export default function CalendarPage() {
             ) : (
               <div style={{ textAlign:'center' }}>
                 <div style={{ fontSize:34, marginBottom:6 }}>🎉</div>
-                <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:6 }}>예약 요청 완료!</div>
+                <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:6 }}>신청이 접수됐어요</div>
                 <div style={{ fontSize:12, color:'var(--tm)', fontWeight:600, lineHeight:1.6, marginBottom:16 }}>
-                  관리자가 확인 후 연락드릴게요.<br/>가입하면 다음부턴 <b style={{ color:'var(--ac)' }}>바로 예약</b>할 수 있어요 🐾
+                  운영진이 확인하고 연락드릴게요.<br/>가입하면 다음부턴 <b style={{ color:'var(--ac)' }}>바로 예약</b>할 수 있어요 🐾
                 </div>
                 <button onClick={()=>router.push('/signup')} style={{ width:'100%', padding:'13px', background:'var(--ac)', color:'#fff', border:'none', borderRadius:12, fontSize:13.5, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
                   회원가입하고 바로 예약하기
