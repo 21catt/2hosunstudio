@@ -1,4 +1,5 @@
 'use client'
+import { getGuest } from '../../lib/guest'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
@@ -422,10 +423,11 @@ export default function StudentHomePage() {
 
   if (loading) return <LoadingCat />
 
+  const guestName = !user && typeof window !== 'undefined' ? getGuest()?.name : ''
   // 비회원 첫 화면은 예약 도구가 아니라 작업실로 읽혀야 한다(로그인 사용자 문구는 그대로)
   const heroTitle = user
     ? (nextBooking ? '이번 주 수업 예약' : '수업 예약, 여기서 시작')
-    : '그리는 사람들이 모이는 곳'
+    : (guestName ? `${guestName}님, 어서 오세요` : '그리는 사람들이 모이는 곳') // 비회원으로 이름을 적어 둔 사람(lib/guest)
   const heroSub = user
     ? (nextBooking
         ? `${nextBooking.class_name} · ${ticket ? `수강권 ${ticket.remain}회 남음` : nextBooking.class_date.slice(5).replace('-', '/')}`

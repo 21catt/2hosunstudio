@@ -15,8 +15,9 @@ export const dynamic = 'force-dynamic'
 // 여기서는 서비스 키로 대상을 찾고 세 채널을 모두 보낸 뒤, 몇 명에게 갔는지 돌려준다.
 
 const KINDS = {
-  // 로그인 없이 보낼 수 있는 것은 이것 하나 — 내용·길이를 묶어 둔다
+  // 로그인 없이 보낼 수 있는 것은 이 둘 — 내용·길이를 묶어 둔다
   guest_booking_request: { title: '📩 미가입 예약 요청', anon: true },
+  guest_join:            { title: '🐾 비회원 등록',     anon: true },   // 이름·연락처만 적고 둘러보기(lib/guest)
   inquiry:               { title: '💬 수업 문의',       anon: false },
   new_member:            { title: '🐾 새 회원 가입',     anon: false },
 }

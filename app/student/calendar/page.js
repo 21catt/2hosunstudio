@@ -1,4 +1,5 @@
 'use client'
+import { getGuest } from '../../../lib/guest'
 import { useState, useEffect, useRef, useId, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
@@ -527,7 +528,8 @@ export default function CalendarPage() {
       const d = `${year}-${String(month+1).padStart(2,'0')}-${String(selectedDay).padStart(2,'0')}`
       if (lockedDates.has(d)) { alert('이 날은 예약이 닫혀 있어요 🐾'); return }
       if (isTooLateToBook(d, selSchedule.start_time)) { alert(bookingCutoffMessage(d, selSchedule.start_time)); return }
-      setGName(''); setGPhone(''); setGSent(false)
+      { const g = getGuest(); setGName(g?.name || ''); setGPhone(g?.phone || '') } // 비회원으로 적어 둔 이름·연락처(lib/guest) — 다시 적지 않게
+      setGSent(false)
       setGuestReq({ course: selCourse, schedule: selSchedule, date: d })
       return
     }
