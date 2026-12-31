@@ -2,7 +2,8 @@
 // 가입 첫 화면 + 비회원(이름·연락처만) 길 — 2026-12-31 사용자 요청.
 //   「작업실 픽셀 화면 느낌 말고 예약 앱 무드로, 귀엽고 친절하게」 → 테마 색(var(--ac)…)·둥근 카드·선 아이콘.
 //   비회원 = 계정 없음(lib/guest): 이 기기에 기억 + 운영진에게 한 번 알림. 그 뒤는 기존 「미가입」 흐름 그대로.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../../lib/supabase'
 import { guestProfile, typePhone, getGuest, saveGuest } from '../../lib/guest'
 import { sendStaffAlert } from '../../lib/staffAlert'
 import s from './join.module.css'
@@ -19,6 +20,7 @@ const ICONS = {
   resident: <Icon><path d="M4 11.5 12 5l8 6.5" /><path d="M6 10.500V19h12v-8.5" /><path d="M10 19v-5h4v5" /></Icon>,
   calendar: <Icon><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M8 3v4M16 3v4M4 10h16" /></Icon>,
   spark: <Icon d="M12 3l1.8 5.200L19 10l-5.2 1.800L12 17l-1.8-5.200L5 10l5.2-1.800z" />,
+  photo: <Icon><rect x="3.5" y="5" width="17" height="14" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l4.5-4 3.5 3 3-2.5 5 4" /></Icon>,
   pin: <Icon><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z" /><circle cx="12" cy="10" r="2.5" /></Icon>,
 }
 
@@ -28,7 +30,55 @@ const ROLES = [
   { id: 'resident', icon: 'resident', name: '상주작가로 가입', desc: '작업실에 자리가 있는 작가' },
 ]
 
-// view: 'start' | 'guest' | 'welcome'
+// 수업 모습 보기 — 라운지에 올라온 사진을 **가장 처음 것부터** 한 장씩 넘겨 본다(사용자 지시 2026-12-31).
+//   글 하나에 여러 장이면 올린 순서대로 펼친다. 넘기기 = 양옆 단추 · 좌우로 밀기 · 화살표 키.
+function ClassPhotos({ onBack }) {
+  const [shots, setShots] = useState(null) // null = 불러오는 중
+  const [i, setI] = useState(0)
+  const touchX = useRef(null)
+  useEffect(() => {
+    let off = false
+    supabase.from('posts').select('id, images, image_url, author_name, created_at').order('created_at', { ascending: true })
+      .then(({ data }) => {
+        if (off) return
+        setShots((data || []).flatMap(p => {
+          const imgs = Array.isArray(p.images) && p.images.length ? p.images : (p.image_url ? [p.image_url] : [])
+          return imgs.map(url => ({ url, who: p.author_name || '', day: String(p.created_at || '').slice(0, 10) }))
+        }))
+      }, () => { if (!off) setShots([]) })
+    return () => { off = true }
+  }, [])
+  const n = shots?.length || 0
+  const move = d => setI(v => Math.max(0, Math.min(n - 1, v + d)))
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1) }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  }) // eslint-disable-line
+  const cur = n ? shots[i] : null
+  return (
+    <main className={s.page}>
+      <button className={s.back} onClick={onBack} aria-label="뒤로">‹</button>
+      <div className={s.card}>
+        <h1 className={s.h1}>수업 모습</h1>
+        <p className={s.sub}>라운지에 올라온 사진을 처음 것부터 한 장씩 넘겨 봐요.</p>
+        <div className={s.photo}
+          onTouchStart={e => { touchX.current = e.touches[0].clientX }}
+          onTouchEnd={e => { const d = e.changedTouches[0].clientX - (touchX.current ?? 0); touchX.current = null; if (Math.abs(d) > 40) move(d < 0 ? 1 : -1) }}>
+          {shots === null ? <p className={s.note}>사진을 불러오는 중이에요…</p>
+            : !cur ? <p className={s.note}>아직 올라온 사진이 없어요.</p>
+            : <img key={cur.url} src={cur.url} alt={`수업 모습 ${i + 1}번째 사진`} />}
+          {n > 1 && <button className={`${s.nav} ${s.prev}`} onClick={() => move(-1)} disabled={i === 0} aria-label="이전 사진">‹</button>}
+          {n > 1 && <button className={`${s.nav} ${s.next}`} onClick={() => move(1)} disabled={i === n - 1} aria-label="다음 사진">›</button>}
+        </div>
+        {cur && <p className={s.count} aria-live="polite"><b>{i + 1}</b> / {n}{cur.who ? ` · ${cur.who}` : ''}{cur.day ? ` · ${cur.day.replace(/-/g, '.')}` : ''}</p>}
+        {/* 다음 장을 미리 받아 둔다(넘길 때 기다리지 않게) */}
+        {n > i + 1 && <img src={shots[i + 1].url} alt="" style={{ display: 'none' }} />}
+      </div>
+    </main>
+  )
+}
+
+// view: 'start' | 'guest' | 'welcome' | 'photos'
 export default function JoinStart({ onRole, go }) {
   const [view, setView] = useState('start')
   const [name, setName] = useState('')
@@ -73,6 +123,8 @@ export default function JoinStart({ onRole, go }) {
     </main>
   )
 
+  if (view === 'photos') return <ClassPhotos onBack={() => setView('welcome')} />
+
   if (view === 'welcome') return (
     <main className={s.page}>
       <div className={s.card}>
@@ -85,11 +137,15 @@ export default function JoinStart({ onRole, go }) {
         </button>
         <button className={s.row} onClick={() => go('/student/calendar')}>
           <span className={`${s.bubble} ${s.pink}`}>{ICONS.spark}</span>
-          <span className={s.txt}><b>원데이 · 수업 신청</b><i>날짜를 고르면 적어 둔 연락처로 요청돼요</i></span><em>›</em>
+          <span className={s.txt}><b>원데이 신청</b><i>날짜를 고르면 적어 둔 연락처로 요청돼요</i></span><em>›</em>
         </button>
         <button className={s.row} onClick={() => go('/intro')}>
           <span className={`${s.bubble} ${s.mint}`}>{ICONS.pin}</span>
-          <span className={s.txt}><b>화실 소개 · 오시는 길</b><i>2호선 스튜디오</i></span><em>›</em>
+          <span className={s.txt}><b>오시는 길</b><i>화실 소개와 찾아오는 길</i></span><em>›</em>
+        </button>
+        <button className={s.row} onClick={() => setView('photos')}>
+          <span className={`${s.bubble} ${s.warm}`}>{ICONS.photo}</span>
+          <span className={s.txt}><b>수업 모습 보기</b><i>라운지 사진을 한 장씩 넘겨 봐요</i></span><em>›</em>
         </button>
         <button className={s.ghost} onClick={() => go('/student')}>둘러보러 가기</button>
         <p className={s.note}>바로 예약하고 냥밭을 가꾸려면 <button className={s.link} onClick={() => setView('start')}>정식 가입</button>을 해 주세요.</p>
