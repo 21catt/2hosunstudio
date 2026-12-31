@@ -96,7 +96,6 @@
 .chev { margin-left: auto; color: #6d6476; font-size: 18px; transition: transform 0.18s; }
 .open .chev { transform: rotate(90deg); }
 .foot { padding: 4px 14px 16px; }
-.book { width: 100%; min-height: 48px; margin-top: 14px; border-radius: 999px; border: 0; background: #2b2433; color: #fff; font: 700 14px 'IBM Plex Sans KR', sans-serif; cursor: pointer; }
 /* 한글 머리말 — 기울이지 않는다 */
 .headEyeKo { font-size: 18px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.25; }
 .cta h3.ctaKo { font-family: 'IBM Plex Sans KR', sans-serif; font-style: normal; font-weight: 700; font-size: 19px; line-height: 1.4; }

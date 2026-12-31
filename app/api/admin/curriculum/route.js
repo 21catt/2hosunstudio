@@ -137,7 +137,7 @@ export async function POST(req) {
     const { data, error } = await supabaseAdmin.from('class_courses')
       .update({ core_content: content || null, core_images: imgs.length ? imgs : null })
       .eq('name', courseName).select('id')
-    if (error) return fail('핵심 내용 저장 실패: ' + error.message, 500)
+    if (error) return fail('수업 내용 저장 실패: ' + error.message, 500)
     if (!data?.length) return fail(`「${courseName}」 수업을 찾지 못했어요`, 404)
     return NextResponse.json({ ok: true, rows: data.length })
   }
@@ -146,7 +146,7 @@ export async function POST(req) {
     if (!body.doc || typeof body.doc !== 'object') return fail('저장할 내용이 없어요')
     const { data, error } = await supabaseAdmin.from('class_courses')
       .update({ core_doc: body.doc }).eq('name', courseName).select('id')
-    if (error) return fail('리치 핵심내용 저장 실패: ' + error.message, 500)
+    if (error) return fail('리치 수업 내용 저장 실패: ' + error.message, 500)
     if (!data?.length) return fail(`「${courseName}」 수업을 찾지 못했어요`, 404)
     return NextResponse.json({ ok: true, rows: data.length })
   }

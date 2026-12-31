@@ -147,7 +147,7 @@ export default function CoreDocEditor({ initialDoc, onUploadImage, onSave, savin
   return (
     <div>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:8, flexWrap:'wrap', marginBottom:10 }}>
-        <div style={{ fontSize:12, fontWeight:800, color:ACT }}>리치 핵심내용</div>
+        <div style={{ fontSize:12, fontWeight:800, color:ACT }}>리치 수업 내용</div>
         <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
           {CORE_DOC_SAMPLES.map(s => (
             <button key={s.key} onClick={() => loadSample(s.doc)} style={addBtn}>{s.label} 불러오기</button>
@@ -286,7 +286,7 @@ export default function CoreDocEditor({ initialDoc, onUploadImage, onSave, savin
         onClick={async () => { await onSave(normalizeDoc(d)); setDirty(false) }}
         disabled={saving || !dirty}
         style={{ width:'100%', padding:'12px', background: (saving || !dirty) ? 'var(--g1)' : AC, color: (saving || !dirty) ? 'var(--tmu)' : '#fff', border:'none', borderRadius:12, fontSize:13, fontWeight:800, cursor: (saving || !dirty) ? 'default' : 'pointer', fontFamily:'Nunito,sans-serif' }}>
-        {saving ? '저장 중...' : !dirty ? '저장됨' : '리치 핵심내용 저장'}
+        {saving ? '저장 중...' : !dirty ? '저장됨' : '리치 수업 내용 저장'}
       </button>
     </div>
   )

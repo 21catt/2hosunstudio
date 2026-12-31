@@ -52,7 +52,8 @@ const CLASS_MENU = [
 ]
 const rankIn = (order, name) => { const i = (order || []).findIndex(o => name.startsWith(o)); return i < 0 ? 99 : i }
 const subOf = (m, name) => { const k = Object.keys(m.sub || {}).find(o => name.startsWith(o)); return k ? m.sub[k] : '' }
-const courseHref = name => `/student/curriculum?tab=core&course=${encodeURIComponent(name)}` // 그 수업의 핵심 내용으로
+const courseHref = name => `/student/curriculum?tab=core&course=${encodeURIComponent(name)}` // 그 수업의 「수업 내용」으로
+const bookHref = name => `/student/calendar?course=${encodeURIComponent(name)}`               // 예약 달력 — 그 수업의 가장 가까운 날이 골라진 채로
 const OCTO_LIST = [['raspberry', '라즈베리', '#d81e4f'], ['blueberry', '블루베리', '#2f56e8'], ['tangerine', '귤', '#ff7a12']]
 // 젤리 문어 먹이 — 던지면 몸속에서 3시간 동안 녹는다(최대 4마리 · 배가 비고 1시간이면 꼬르륵)
 const fmtFoodLeft = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분` }
@@ -229,6 +230,7 @@ export default function CastlePage() {
   const newcomer = devFirst() || isNewcomer(user, seatCtx)   // 가입은 했지만 아직 신청한 적 없는 사람
   // 수업 패널 — 장면을 가리지 않게 기본은 접힘, 펼친 상태는 기억한다
   const [classPick, setClassPick] = useState(null) // 펼친 수업 분류(아이콘)
+  const [coursePick, setCoursePick] = useState(null) // 그 안에서 누른 수업 — 신청·내용·둘러보기를 펼친다
   useEffect(() => {
     if (!classPick) return
     const off = e => { if (!e.target.closest?.('[data-class-rail]')) setClassPick(null) }
@@ -414,15 +416,27 @@ export default function CastlePage() {
             return (
               <div key={m.key} className={s.classItem}>
                 <button className={s.classIco} aria-expanded={open} aria-label={m.title} data-tap-pitch={SCALE[i % SCALE.length]} data-tap-close={open ? '1' : undefined}
-                  onClick={() => setClassPick(open ? null : m.key)}>{tile}</button>
+                  onClick={() => { setClassPick(open ? null : m.key); setCoursePick(null) }}>{tile}</button>
                 {open && (
-                  <div className={`${s.classPop} ${s.glass}`} role="menu" aria-label={m.title}>
+                  <div className={`${s.classPop} ${s.glass}`} role="group" aria-label={m.title}>
                     <div className={s.classPopHead}><span className={s.catDot} style={{ background: m.ring }} />{m.title}<small>{m.names.length}개</small></div>
-                    {m.names.map(n => (
-                      <a key={n} role="menuitem" className={s.classPopItem} href={courseHref(n)}>
-                        <span><b>{n}</b>{subOf(m, n) && <small>{subOf(m, n)}</small>}</span><span aria-hidden="true">›</span>
-                      </a>
-                    ))}
+                    {m.names.map(n => {
+                      const on = coursePick === n
+                      return (
+                        <div key={n} className={`${s.classPopCard} ${on ? s.classPopCardOn : ''}`} style={{ '--ring': m.ring }}>
+                          <button type="button" className={s.classPopItem} aria-expanded={on} onClick={() => setCoursePick(on ? null : n)}>
+                            <span><b>{n}</b>{subOf(m, n) && <small>{subOf(m, n)}</small>}</span><span aria-hidden="true" className={s.classPopChev}>›</span>
+                          </button>
+                          {on && (
+                            <div className={s.classPopActs}>
+                              <a className={s.classPopGo} href={bookHref(n)}>수업 신청</a>
+                              <a href={courseHref(n)}>수업 내용</a>
+                              <a href="/student/curriculum?tab=core">다른 수업 둘러보기</a>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </div>

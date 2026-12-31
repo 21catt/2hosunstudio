@@ -137,7 +137,7 @@ export default function CoreDocView({ doc, sample = false, onCta }) {
 
       {sample && (
         <div style={{ background:C.dark, color:'#fff', fontFamily:MONO, fontSize:10.5, fontWeight:700, letterSpacing:1, textAlign:'center', padding:'8px 12px', opacity:.95 }}>
-          예시 미리보기 — 관리자가 작성하면 실제 핵심내용으로 바뀌어요
+          예시 미리보기 — 관리자가 작성하면 실제 수업 내용으로 바뀌어요
         </div>
       )}
 

@@ -283,7 +283,7 @@ function AdminCurriculumInner() {
     setCoreDocSaving(false)
     if (!ok) return
     setCoreDoc(doc)
-    alert('리치 핵심내용이 저장됐어요!')
+    alert('리치 수업 내용이 저장됐어요!')
   }
 
   // 핵심 내용 사진 추가 (여러 장 가능, 공개 버킷)
@@ -426,14 +426,14 @@ function AdminCurriculumInner() {
             {/* 핵심 내용 — 개설 수업 요약(학생 커리큘럼 '핵심 내용' 탭에 노출) */}
             <div style={{ borderRadius:12, border:`1.5px solid ${BORDER}`, background:CARD, padding:'12px', marginBottom:16 }}>
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-                <div style={{ fontSize:12, fontWeight:700, color:ACCENT_TEXT }}>핵심 내용</div>
+                <div style={{ fontSize:12, fontWeight:700, color:ACCENT_TEXT }}>수업 내용</div>
                 <span style={{ fontSize:10, color:'var(--tmu)' }}>학생에게 이 수업의 핵심을 안내해요</span>
               </div>
               <textarea
                 value={coreContent}
                 onChange={e => setCoreContent(e.target.value)}
                 rows={5}
-                placeholder={`이 수업에서 다루는 핵심 내용을 적어주세요.\n예) 관찰 드로잉의 기본기 — 선·비례·명암을 8주간 단계별로 익힙니다.`}
+                placeholder={`이 수업에서 다루는 내용을 적어주세요.\n예) 관찰 드로잉의 기본기 — 선·비례·명암을 8주간 단계별로 익힙니다.`}
                 style={{ width:'100%', padding:'10px 12px', borderRadius:10, border:`1.5px solid ${BORDER}`, fontSize:13, resize:'vertical', fontFamily:'Nunito,sans-serif', boxSizing:'border-box', background:'#fff', lineHeight:1.6, outline:'none' }}/>
 
               {/* 핵심 내용 사진 — 꽉찬 폭 세로 나열, ≡ 핸들 드래그로 순서 변경 */}
@@ -466,7 +466,7 @@ function AdminCurriculumInner() {
                   onClick={saveCore}
                   disabled={coreSaving || coreUploading || !coreDirty}
                   style={{ padding:'7px 16px', background: (coreSaving || coreUploading || !coreDirty) ? 'var(--g1)' : ACCENT, color: (coreSaving || coreUploading || !coreDirty) ? 'var(--tmu)' : '#fff', border:'none', borderRadius:10, fontSize:12, fontWeight:700, cursor: (coreSaving || coreUploading || !coreDirty) ? 'default' : 'pointer', fontFamily:'Nunito,sans-serif' }}>
-                  {coreSaving ? '저장 중...' : !coreDirty ? '저장됨' : '핵심 내용 저장'}
+                  {coreSaving ? '저장 중...' : !coreDirty ? '저장됨' : '수업 내용 저장'}
                 </button>
               </div>
             </div>
@@ -474,7 +474,7 @@ function AdminCurriculumInner() {
             {/* 리치 핵심내용(인물화형) — 저장하면 학생 핵심내용 탭에 랜딩형 뷰로 노출 */}
             <div style={{ borderRadius:12, border:`1.5px solid ${BORDER}`, background:CARD, padding:'12px', marginBottom:16 }}>
               <div style={{ fontSize:10, color:'var(--tmu)', marginBottom:10, lineHeight:1.5 }}>
-                아래를 작성해 저장하면 학생 화면에서 이 수업의 핵심내용이 <b>인물화형 랜딩</b>으로 보여요. (비워 두면 위의 기본 텍스트/사진이 사용돼요)
+                아래를 작성해 저장하면 학생 화면에서 이 수업의 「수업 내용」이 <b>인물화형 랜딩</b>으로 보여요. (비워 두면 위의 기본 텍스트/사진이 사용돼요)
               </div>
               {coreDoc === undefined ? (
                 <div style={{ textAlign:'center', padding:'18px 0', fontSize:12, color:'var(--tmu)' }}>불러오는 중… 🐾</div>

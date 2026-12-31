@@ -59,7 +59,7 @@ export default function JellyCoreDoc({ doc, sample = false, onCta, color = '#5b7
 
   return (
     <div className={s.doc} style={{ '--c': color }}>
-      {sample && <div className={s.sample}>예시 미리보기 — 관리자가 작성하면 실제 핵심내용으로 바뀌어요</div>}
+      {sample && <div className={s.sample}>예시 미리보기 — 관리자가 작성하면 실제 수업 내용으로 바뀌어요</div>}
 
       <section className={s.hero}>
         {d.hero.eyebrow && <div className={s.eyebrow}>{enTitle ? parts.slice(1).join(' · ') : d.hero.eyebrow}</div>}

@@ -895,11 +895,11 @@ export default function StudentHomePage() {
                 <span style={{ display:'inline-block', fontSize:10, fontWeight:900, background:'var(--ac)', color:'#fff', borderRadius:12, padding:'3px 10px', marginBottom:8, letterSpacing:0.5 }}>STEP 1</span>
                 <div style={{ fontSize:13.5, fontWeight:900, color:'var(--td)', marginBottom:5 }}>📚 어떤 수업인지 궁금해요</div>
                 <div style={{ fontSize:11.5, lineHeight:1.65, color:'var(--tm)', fontWeight:600 }}>
-                  수업별 <b style={{ color:'var(--acTx)' }}>핵심 내용</b>을 먼저 둘러보세요. 커리큘럼과 진행 방식을 한눈에 볼 수 있어요.
+                  수업별 <b style={{ color:'var(--acTx)' }}>수업 내용</b>을 먼저 둘러보세요. 커리큘럼과 진행 방식을 한눈에 볼 수 있어요.
                 </div>
                 <button onClick={() => router.push('/student/curriculum?tab=core')}
                   style={{ marginTop:9, fontSize:11.5, fontWeight:900, background:'var(--acBg)', color:'var(--acTx)', border:'2px solid rgb(var(--ac-rgb) / 0.4)', borderRadius:18, padding:'7px 13px', cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
-                  커리큘럼 핵심내용 보러가기 →
+                  수업 내용 보러가기 →
                 </button>
               </div>
 

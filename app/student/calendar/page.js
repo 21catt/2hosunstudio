@@ -52,7 +52,7 @@ function getCatImage(d) {
 }
 
 // 특정 수업이 다음으로 열리는 날짜 (커리큘럼 → 예약 딥링크용)
-function findNextOpenDate(course, lockedDates, onlyDow = null) {
+function findNextOpenDate(course, lockedDates, onlyDow = null, onlyStart = null) {
   const now = new Date()
   for (let i = 0; i < 70; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)
@@ -63,6 +63,8 @@ function findNextOpenDate(course, lockedDates, onlyDow = null) {
     if (course.class_exceptions?.some(e => e.day_of_week === dow)) continue
     const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
     if (lockedDates?.has(ds)) continue  // 잠긴 날짜는 건너뜀
+    // 그날 고를 수 있는 시간이 남아 있어야 한다 — 오늘 이미 마감된 시간으로 데려가지 않게
+    if (!course.class_schedules.some(s => s.day_of_week === dow && (!onlyStart || s.start_time === onlyStart) && !isTooLateToBook(ds, s.start_time))) continue
     if (!course.is_unlimited) {
       if (course.start_date && ds < course.start_date) continue
       if (course.end_date && ds > course.end_date) continue
@@ -193,6 +195,7 @@ export default function CalendarPage() {
   const today = (year === todayY && month === todayM) ? todayD : -1
   const [loading, setLoading] = useState(true)
   const cellRefs = useRef({})
+  const bookPanelRef = useRef(null)   // 달력 아래 신청 칸
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -241,13 +244,15 @@ export default function CalendarPage() {
     const course = classes.find(c => c.name === pendingCourse)
     if (!course) return
     // 시간 딥링크면 그 요일의 가장 가까운 날짜로, 아니면 다음 열리는 날짜로
-    const d = findNextOpenDate(course, lockedDates, pendingSlot ? pendingSlot.dow : null)
+    const d = findNextOpenDate(course, lockedDates, pendingSlot ? pendingSlot.dow : null, pendingSlot ? pendingSlot.start : null)
     if (!d) return
     setYear(d.getFullYear()); setMonth(d.getMonth()); setSelectedDay(d.getDate())
     setSelCat(course.category); setSelCourse(course)
     // 시간 딥링크면 해당 시간대까지 선택
     const sch = pendingSlot ? (course.class_schedules || []).find(s => s.day_of_week === pendingSlot.dow && s.start_time === pendingSlot.start) : null
     setSelSchedule(sch || null)
+    // 시간까지 골라 들어왔으면 달력 아래 신청 칸이 바로 보이게
+    if (sch) setTimeout(() => bookPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
   }, [pendingCourse, classes])
 
   // 최초 로드: 딥링크가 없으면 오늘 날짜의 첫 수업 시간표까지 자동으로 펼침
@@ -1166,7 +1171,7 @@ export default function CalendarPage() {
           const daySchedules = daySlots.map(x => x.s)
           const showCta = selSchedule && !isBooked(selCourse?.id, selSchedule?.id, selectedDay)
           return (
-            <section className={`${bk.panel} ${bk.inline}`} aria-label="예약하기">
+            <section ref={bookPanelRef} className={`${bk.panel} ${bk.inline}`} aria-label="예약하기">
               <div className={bk.head}>
                 <div>
                   <div className={bk.eyebrow}>예약하기</div>

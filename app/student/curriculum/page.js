@@ -339,7 +339,7 @@ function CurriculumInner() {
   const [browseLoaded, setBrowseLoaded] = useState(false)
   const [browseLoading, setBrowseLoading] = useState(false)
   const [expandedCourse, setExpandedCourse] = useState(null)
-  const [expandedCore, setExpandedCore] = useState(null) // 핵심 내용 탭 아코디언 (한 번에 하나)
+  const [expandedCore, setExpandedCore] = useState(null) // 수업 내용 탭 아코디언 (한 번에 하나)
   const coreCardRefs = useRef({})   // 핵심내용 탭 수업 카드
   const browseCardRefs = useRef({}) // 커리큘럼 탭 수업 카드
 
@@ -515,10 +515,12 @@ function CurriculumInner() {
       const courseSteps = stepsByName[name] || []
       const coreImages = Array.isArray(info?.core_images) ? info.core_images : []
       const hasCore = hasRichDoc(info?.core_doc) || !!info?.core_content || coreImages.length > 0
-      if (courseSteps.length === 0 && !hasCore) continue // 회차도 핵심내용도 없는 수업(회의 등)은 표시 안 함
       const cat = info.category || 'other'
+      // 회차도 내용도 없는 수업 — 신청할 수 있는 수업이면 「수업 내용」 탭에만(준비 중 + 시간표·신청), 회의·모임 등은 표시 안 함
+      const blank = courseSteps.length === 0 && !hasCore
+      if (blank && (cat === 'meeting' || cat === 'free' || !(info.class_schedules || []).length)) continue
       if (!groupMap[cat]) groupMap[cat] = []
-      groupMap[cat].push({ name, steps: courseSteps, teacher: info?.teacher || null, coreContent: info?.core_content || null, coreImages, coreDoc: info?.core_doc || null, schedules: info?.class_schedules || [], isEnrolled: enrolledSet.has(name) })
+      groupMap[cat].push({ name, blank, steps: courseSteps, teacher: info?.teacher || null, coreContent: info?.core_content || null, coreImages, coreDoc: info?.core_doc || null, schedules: info?.class_schedules || [], isEnrolled: enrolledSet.has(name) })
     }
     for (const cat in groupMap) {
       groupMap[cat].sort((a, b) => a.name.localeCompare(b.name))
@@ -555,6 +557,9 @@ function CurriculumInner() {
 
   const space = useSpaceTheme()
 
+  // 둘러보기(회차) 탭 — 회차도 내용도 없는 수업은 뺀다
+  const stepGroups = browseGroups.map(g => ({ ...g, courses: g.courses.filter(c => !c.blank) })).filter(g => g.courses.length)
+
   if (loading) return <LoadingCat />
 
   return (
@@ -569,7 +574,7 @@ function CurriculumInner() {
         <div style={{ fontSize:10.5, fontWeight:800, letterSpacing:1.3, textTransform:'uppercase', color:ACCENT, marginBottom:3 }}>Curriculum</div>
         <h1 style={{ margin:0, fontSize:22, lineHeight:1.15, fontWeight:800, color:'var(--td)', letterSpacing:-0.6 }}>학습 경로</h1>
         <div className="cur-tabs" style={{ display:'flex', gap:2, marginTop:14, borderBottom:`1px solid ${BORDER}` }}>
-          {[['my','내 경로'], ['core','핵심 내용'], ['browse','둘러보기']].map(([key, label]) => (
+          {[['my','내 경로'], ['core','수업 내용'], ['browse','둘러보기']].map(([key, label]) => (
             <button key={key} className={tab === key ? 'cur-tab cur-tab-on' : 'cur-tab'} onClick={() => key === 'my' ? setTab('my') : handleTabSwitch(key)}
               style={{ fontFamily:'Nunito,sans-serif', background:'none', border:'none', cursor:'pointer', padding:'9px 12px 10px',
                 fontSize:13, fontWeight: tab === key ? 800 : 700, color: tab === key ? 'var(--td)' : 'var(--tmu)',
@@ -767,12 +772,12 @@ function CurriculumInner() {
               <div style={{ display:'flex', justifyContent:'center', padding:48 }}>
                 <span style={{ fontSize:30 }}>🐱</span>
               </div>
-            ) : browseGroups.length === 0 ? (
+            ) : stepGroups.length === 0 ? (
               <div style={{ textAlign:'center', padding:40, color:'var(--tmu)', fontSize:13, lineHeight:1.8 }}>
                 등록된 커리큘럼이 없어요 🐾
               </div>
             ) : (
-              browseGroups.map(group => (
+              stepGroups.map(group => (
                 <div key={group.category} style={{ marginBottom:22 }}>
                   <div className="cur-cat" style={{ display:'flex', alignItems:'center', gap:9, margin:'4px 0 11px' }}>
                     <span style={{ fontSize:10.5, fontWeight:800, letterSpacing:1.2, textTransform:'uppercase', color:'var(--tm)', whiteSpace:'nowrap' }}>{group.label}</span>
