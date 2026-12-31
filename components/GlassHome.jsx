@@ -1,4 +1,5 @@
 'use client'
+import LastClassVideo from './LastClassVideo'
 import HeroWeatherFX from './HeroWeatherFX'
 import { useState } from 'react'
 import ShotViewer from './ShotViewer'
@@ -260,6 +261,8 @@ export default function GlassHome(props) {
             </div>
           </div>
         )}
+
+        <LastClassVideo place="classic" />
 
         {/* 원데이 클래스 — 수강권 밑. 클릭 시 부모가 신청 안내 팝업 오픈 (3b) */}
         {upcomingOneday.length > 0 && (

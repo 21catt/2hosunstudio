@@ -21,6 +21,7 @@ import { fetchLockedDates, fetchLockedSlots, slotLocked } from '../../lib/locked
 import LoadingCat from '../../components/LoadingCat'
 import ShotViewer from '../../components/ShotViewer'
 import NoticePopup from '../../components/NoticePopup'
+import LastClassVideo from '../../components/LastClassVideo'
 import DailyArtworkTeaser from '../../components/DailyArtworkTeaser'
 import { ensureUserRow } from '../../lib/ensureUserRow'
 import ThreeDModePill from '../../components/castle/ThreeDModePill'
@@ -682,6 +683,8 @@ export default function StudentHomePage() {
             )}
           </div>
         )}
+
+        <LastClassVideo place="classic" />
 
         {/* 원데이 클래스 — 수강권 밑. 클릭 시 신청 방법 안내 팝업(날짜→원데이→시간) (3b) */}
         {/* 위·아래 여백으로 수강권↔원데이, 원데이↔오늘의색 사이를 띄움 */}

@@ -26,6 +26,7 @@ import { CATEGORY_STYLE } from '../../lib/categoryStyle'
 import MyNextClass from '../../components/castle/MyNextClass'
 import FirstClassBand, { isNewcomer } from '../../components/castle/FirstClassBand'
 import NoticePopup from '../../components/NoticePopup'
+import LastClassVideo from '../../components/LastClassVideo'
 import { daySeatLabel, daySeats, firstOpening } from '../../lib/myClasses'
 import { devFirst, devLongTerm, useBookingData } from '../../lib/useBookingData'
 import { CASTLE_SCENES, DEFAULT_SCENE, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
@@ -640,6 +641,9 @@ export default function CastlePage() {
       {/* 접속 안내 팝업(새해 인사 등 — lib/notices). 단추를 누르면 예약 패널로.
           오늘 수업이 이미 마감이면 빈 화면이 열리므로 가장 가까운 빈자리 날짜로 연다(장기 수강생은 「내 수업」 먼저) */}
       <NoticePopup onAction={() => openBooking(longTermOn || !seatCtx ? undefined : firstOpening(seatCtx, ymd(new Date()))?.ds)} newcomer={newcomer} />
+
+      {/* 2026년 마지막 수업 영상 — 새해 인사를 닫은 뒤에(1월 14일까지) */}
+      {!booking && !sceneOpen && <LastClassVideo />}
 
       {/* 아래 — 기타 기능 */}
       <nav className={`${s.dock} ${s.glass}`} aria-label="기타 기능">

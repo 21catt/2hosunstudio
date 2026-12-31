@@ -1,4 +1,5 @@
 'use client'
+import LastClassVideo from './LastClassVideo'
 import HeroWeatherFX from './HeroWeatherFX'
 import { useState } from 'react'
 import ShotViewer from './ShotViewer'
@@ -286,6 +287,8 @@ export default function SpaceHome(props) {
             })()}
           </div>
         )}
+
+        <LastClassVideo place="classic" />
 
         {/* 원데이 클래스 */}
         {upcomingOneday.length > 0 && (
