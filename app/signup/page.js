@@ -5,13 +5,14 @@ import { supabase } from '../../lib/supabase'
 import { notifyAllAdmins } from '../../lib/adminNotify'
 import { sendStaffAlert } from '../../lib/staffAlert'
 import ResidentSignup from '../../components/artistStudio/ResidentSignup'
-import JoinStart from './JoinStart'
+import JoinStart, { ICONS } from './JoinStart'
+import s from './join.module.css'
 
 const CATS = [
-  { id:'drawing', emoji:'✏️', name:'드로잉', desc:'선과 형태 관찰' },
-  { id:'painting', emoji:'🎨', name:'페인팅', desc:'색채와 표현' },
-  { id:'sculpture', emoji:'🗿', name:'조소', desc:'입체와 재료' },
-  { id:'free', emoji:'🖼️', name:'자율창작', desc:'자유로운 작업' },
+  { id:'drawing', icon:'pencil', name:'드로잉', desc:'선과 형태 관찰' },
+  { id:'painting', icon:'student', name:'페인팅', desc:'색채와 표현' },
+  { id:'sculpture', icon:'cube', name:'조소', desc:'입체와 재료' },
+  { id:'free', icon:'photo', name:'자율창작', desc:'자유로운 작업' },
 ]
 
 function SignupInner() {
@@ -136,80 +137,71 @@ function SignupInner() {
     <JoinStart go={href => router.push(href)} onRole={r => { setRole(r); setError(''); setStep(1) }} />
   )
 
+  // ── 기본 정보(이름·연락처·이메일·비밀번호) — 첫 화면과 같은 무드(join.module.css) ──
+  const twoSteps = role === 'student' || role === 'teacher'   // 이 둘만 수업 고르기가 이어진다
+  const roleTitle = role==='teacher' ? '강사 가입' : role==='admin' ? '관리자 가입' : role==='artist' ? '전시 참여 작가 가입' : '수강생 가입'
+  // 다음으로 못 넘어갈 때 무엇을 채우면 되는지 한 줄로(단추만 흐려 두지 않는다)
+  const step1Hint = !name.trim() ? '이름을 적어 주세요.'
+    : isStaffRole(role) && !phone.trim() ? '승인 연락을 받을 휴대폰 번호를 적어 주세요.'
+    : !email.trim() ? '로그인에 쓸 이메일을 적어 주세요.'
+    : pw.length < 8 ? '비밀번호는 8자 이상으로 해 주세요.'
+    : pw !== pw2 ? '비밀번호를 한 번 더 똑같이 적어 주세요.' : ''
+
   if (step===1) return (
-    <>
-      <div className="header">
-        <button onClick={()=>{ if (qRole) router.push('/login'); else setStep(0) }} style={{ background:'rgba(255,255,255,0.2)', border:'none', borderRadius:'50%', width:32, height:32, cursor:'pointer', color:'#fff', fontSize:18 }}>‹</button>
-        <span className="header-title">{role==='teacher' ? '강사 가입 · 기본 정보' : role==='admin' ? '관리자 가입 · 기본 정보' : role==='resident' ? '상주작가 가입 · 기본 정보' : '기본 정보 입력'}</span>
-        {role !== 'artist' && role !== 'resident' ? (
-          <div style={{ display:'flex', gap:4 }}>
-            {[0,1,2].map(i=><div key={i} style={{ width:i===0?18:6, height:6, borderRadius:4, background:i===0?'#fff':'rgba(255,255,255,0.4)' }}/>)}
-          </div>
-        ) : <div style={{ width:32 }}/>}
-      </div>
-      <div className="page-body">
-        <div className="field"><label>이름</label><input placeholder="실명을 입력해 주세요" value={name} onChange={e=>setName(e.target.value)}/></div>
-        <div className="field">
-          <label>휴대폰 번호{isStaffRole(role) && <span style={{ color:'var(--acTx)', fontSize:11, fontWeight:800, marginLeft:6 }}>승인 연락용 · 필수</span>}</label>
-          <input placeholder="010-0000-0000" value={phone} onChange={e=>setPhone(e.target.value)}/>
-        </div>
-        <div className="field"><label>이메일</label><input type="email" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
-          <div className="field"><label>비밀번호</label><input type="password" placeholder="8자 이상" value={pw} onChange={e=>setPw(e.target.value)}/></div>
-          <div className="field"><label>비밀번호 확인</label><input type="password" placeholder="재입력" value={pw2} onChange={e=>setPw2(e.target.value)}
-            style={{ borderColor:pw2&&pw!==pw2?'#e07070':'' }}/></div>
+    <main className={s.page}>
+      <button className={s.back} onClick={()=>{ if (qRole) router.push('/login'); else { setError(''); setStep(0) } }} aria-label="뒤로">‹</button>
+      <form className={s.card} noValidate onSubmit={e=>{ e.preventDefault(); if (!step1Hint && !loading) handleStep1Next() }}>
+        <div className={`${s.bubble} ${s.big} ${role==='artist' ? s.mint : role==='student' ? s.pink : ''}`}>{ICONS[role==='artist' ? 'artist' : role==='student' ? 'student' : 'guest']}</div>
+        <h1 className={s.h1}>{roleTitle}</h1>
+        <p className={s.sub}>{twoSteps ? '두 걸음이면 끝나요 · 1 / 2' : '이것만 적으면 끝나요.'}</p>
+        <label className={s.field}><span>이름</span>
+          <input placeholder="실명을 적어 주세요" value={name} onChange={e=>setName(e.target.value)} autoComplete="name" /></label>
+        <label className={s.field}><span>휴대폰 번호{isStaffRole(role) ? ' · 승인 연락용(꼭 적어 주세요)' : ''}</span>
+          <input placeholder="010-0000-0000" value={phone} onChange={e=>setPhone(e.target.value)} inputMode="tel" autoComplete="tel" /></label>
+        <label className={s.field}><span>이메일 · 로그인할 때 써요</span>
+          <input type="email" placeholder="example@email.com" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" /></label>
+        <div className={s.two}>
+          <label className={s.field}><span>비밀번호</span>
+            <input type="password" placeholder="8자 이상" value={pw} onChange={e=>setPw(e.target.value)} autoComplete="new-password" /></label>
+          <label className={s.field}><span>한 번 더</span>
+            <input type="password" placeholder="똑같이" value={pw2} onChange={e=>setPw2(e.target.value)} autoComplete="new-password" /></label>
         </div>
         {role==='admin' && (
-          <div style={{ fontSize:11.5, color:'var(--acTx)', background:'var(--acBg)', border:'1.5px solid rgb(var(--ac-rgb) / 0.3)', borderRadius:12, padding:'10px 12px', marginBottom:12, lineHeight:1.65 }}>
-            관리자는 <b>수강권 부여 · 회원 삭제 · 전체 기록 열람</b>까지 되는 계정이에요.
-            신청하면 오너에게 알림이 가고, <b>승인된 뒤부터</b> 로그인할 수 있어요.
-          </div>
+          <p className={s.info}>관리자는 <b>수강권 부여 · 회원 삭제 · 전체 기록 열람</b>까지 되는 계정이에요. 신청하면 오너에게 알림이 가고, <b>승인된 뒤부터</b> 로그인할 수 있어요.</p>
         )}
-        {error && <div style={{ color:'#c0392b', fontSize:12, marginBottom:12, fontWeight:600 }}>{error}</div>}
-        <button className="btn-primary"
-          disabled={loading||!name||!email||!pw||pw!==pw2||pw.length<8||(isStaffRole(role)&&!phone.trim())}
-          onClick={handleStep1Next}>
-          {loading?'가입 중...':role==='artist'?'작가 가입 완료':role==='resident'?'상주작가 가입 완료':role==='admin'?'관리자 가입 신청':'다음'}
+        <p className={s.err} role="alert">{error || ((name || email || pw) ? step1Hint : '')}</p>
+        <button className={s.primary} type="submit" disabled={loading || !!step1Hint}>
+          {loading?'가입하는 중…':role==='artist'?'가입 마치기':role==='admin'?'관리자 가입 신청':'다음'}
         </button>
-      </div>
-    </>
+        <p className={s.note}>가입하면 <a href="/policy">개인정보 처리방침</a>에 따라 정보를 다뤄요.</p>
+      </form>
+    </main>
   )
 
+  // ── 수업 고르기(수강생 = 관심 수업 · 강사 = 담당 수업) ──
   return (
-    <>
-      <div className="header">
-        <button onClick={()=>setStep(1)} style={{ background:'rgba(255,255,255,0.2)', border:'none', borderRadius:'50%', width:32, height:32, cursor:'pointer', color:'#fff', fontSize:18 }}>‹</button>
-        <span className="header-title">{role==='student'?'관심 수업 선택':'담당 수업 선택'}</span>
-        <div style={{ display:'flex', gap:4 }}>
-          {[0,1,2].map(i=><div key={i} style={{ width:i===1?18:6, height:6, borderRadius:4, background:i===1?'#fff':'rgba(255,255,255,0.4)' }}/>)}
-        </div>
-      </div>
-      <div className="page-body">
-        <div style={{ fontSize:12, color:'var(--tmu)', marginBottom:14, lineHeight:1.6 }}>
-          {role==='student'?'관심 있는 수업을 선택해 주세요.':'담당하는 수업을 선택해 주세요. 선택한 수업의 예약·학생 현황만 확인됩니다.'}
-        </div>
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:16 }}>
-          {CATS.map(c=>(
-            <div key={c.id} onClick={()=>toggleCat(c.id)}
-              style={{ border:`1.5px solid ${cats.has(c.id)?'var(--g4)':'var(--g1)'}`, background:cats.has(c.id)?'#e8f5e0':'var(--surf)',
-                borderRadius:12, padding:'12px 10px', cursor:'pointer', display:'flex', flexDirection:'column', alignItems:'center', gap:5 }}>
-              <div style={{ fontSize:22 }}>{c.emoji}</div>
-              <div style={{ fontSize:11, fontWeight:700, color:'var(--td)' }}>{c.name}</div>
-              <div style={{ fontSize:9, color:'var(--tmu)', textAlign:'center' }}>{c.desc}</div>
-            </div>
-          ))}
-        </div>
-        {error && <div style={{ color:'#c0392b', fontSize:12, marginBottom:12, fontWeight:600 }}>{error}</div>}
-        <button className="btn-primary" disabled={loading||(role==='teacher'&&cats.size===0)} onClick={handleSignup}>
-          {loading?'가입 중...':role==='teacher'?'강사 가입 신청':'가입 완료'}
+    <main className={s.page}>
+      <button className={s.back} onClick={()=>{ setError(''); setStep(1) }} aria-label="뒤로">‹</button>
+      <div className={s.card}>
+        <h1 className={s.h1}>{role==='student' ? '어떤 수업이 궁금하세요?' : '담당하는 수업을 골라 주세요'}</h1>
+        <p className={s.sub}>{role==='student' ? '여러 개 골라도 돼요 · 2 / 2' : '고른 수업의 예약·학생 현황만 보여요 · 2 / 2'}</p>
+        {CATS.map((c, i) => {
+          const on = cats.has(c.id)
+          return (
+            <button key={c.id} type="button" className={`${s.row} ${on ? s.pick : ''}`} onClick={()=>toggleCat(c.id)} aria-pressed={on}>
+              <span className={`${s.bubble} ${[s.pink, '', s.mint, s.warm][i]}`}>{ICONS[c.icon]}</span>
+              <span className={s.txt}><b>{c.name}</b><i>{c.desc}</i></span>
+              <span className={`${s.check} ${on ? s.on : ''}`} aria-hidden="true">{on ? '✓' : ''}</span>
+            </button>
+          )
+        })}
+        <p className={s.err} role="alert">{error || (role==='teacher' && cats.size===0 ? '담당 수업을 하나 이상 골라 주세요.' : '')}</p>
+        <button className={s.primary} disabled={loading||(role==='teacher'&&cats.size===0)} onClick={handleSignup}>
+          {loading?'가입하는 중…':role==='teacher'?'강사 가입 신청':'가입 마치기'}
         </button>
-        {role==='teacher' && (
-          <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
-            신청하면 관리자에게 알림이 갑니다. <b style={{ color:'var(--acTx)' }}>승인된 뒤부터</b> 로그인할 수 있어요.
-          </div>
-        )}
+        {role==='teacher' && <p className={s.note}>신청하면 관리자에게 알림이 가요. 승인된 뒤부터 로그인할 수 있어요.</p>}
       </div>
-    </>
+    </main>
   )
 }
 

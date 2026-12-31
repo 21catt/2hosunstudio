@@ -13,7 +13,9 @@ const Icon = ({ d, children }) => (
     {d ? <path d={d} /> : children}
   </svg>
 )
-const ICONS = {
+export const ICONS = {
+  pencil: <Icon><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></Icon>,
+  cube: <Icon><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></Icon>,
   guest: <Icon><circle cx="7" cy="9" r="1.6" /><circle cx="12" cy="6.5" r="1.6" /><circle cx="17" cy="9" r="1.6" /><path d="M12 11.5c-3 0-5 2.3-5 4.6 0 1.6 1.3 2.4 2.6 2.4 1 0 1.6-.5 2.4-.5s1.4.5 2.4.5c1.3 0 2.6-.8 2.6-2.4 0-2.3-2-4.6-5-4.600z" /></Icon>,
   student: <Icon><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5 1-2 2.5-2H18a3 3 0 0 0 3-3c0-5-4-9-9-9z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10.5" cy="7.5" r="1" /><circle cx="15" cy="8" r="1" /></Icon>,
   artist: <Icon><path d="M4 20c2.5 0 4-1.5 4-3.500a2.5 2.5 0 0 0-5 0c0 1.5-.5 2.5-1 3 .5.3 1.2.5 2 .500z" /><path d="M9.5 14.5 19 5a1.8 1.8 0 0 1 2.5 2.500L12 17" /></Icon>,
