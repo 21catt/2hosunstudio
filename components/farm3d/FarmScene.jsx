@@ -11,6 +11,8 @@
 //   rainKey 바뀔 때마다 비(꾸밈 — 작물 성장은 출석으로만)
 //   onPick(kind, data, clientX, clientY) — kind = 'plot' | 'weed' | 'cat' | 'shed' | 'cloud' | 'sun'
 //     손님들(critters.js): 'bird'({landed}) · 'bird-shoo'(냥이가 쫓아냄) · 'mole'({caught}) · 'worm'
+//   house   null(안 열림 — 섬도 그대로) | { stage, wood, canBuild, style } — 열리면 섬이 헛간 쪽으로 넓어지고 집터가 생긴다(house.js)
+//   buildKey 바뀔 때마다 냥이가 집터로 가서 짓는다(꾸밈 — 단계는 house.stage)
 //   onFail() — 3D 를 그릴 수 없는 기기
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -19,6 +21,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { writeCatAnchor } from '../../lib/catAnchor'
 import { makeCritters } from './critters'
 import { makeGarden } from './garden'
+import { makeHouse } from './house'
 
 const CROPS = {
   tomato: { fruit: 0xe5484d, leaf: 0x58b56a },
@@ -29,6 +32,7 @@ const CROPS = {
 const PLOT_POS = [[0.55, 0.55], [-0.6, 0.55], [0.55, -0.6], [-0.6, -0.6]]
 const POND = { x: -2.05, z: 2.05, r: 1.15 }
 const SHED = { x: 1.9, z: -1.9, r: 1.1 }
+const SIZE = 6.4, EXT = 3.2 // 섬 한 변 · 집터가 열리면 +x(헛간 쪽)로 넓어지는 폭
 
 // 기존 냥밭의 % 좌표(x 8~88 · y 60~90) → 섬 위 자리. 밭·연못·헛간 자리는 피해 바깥으로 민다.
 export function weedSpot(x, y) {
@@ -93,33 +97,51 @@ export default function FarmScene(props) {
 
     // ── 섬: 잔디 윗면 + 젤리 지층(성 절벽과 같은 색 띠) ──
     const island = new THREE.Group(); scene.add(island)
-    const SIZE = 6.4
-    const top = new THREE.Mesh(new RoundedBoxGeometry(SIZE, 0.36, SIZE, 4, 0.14), mat(0x93d39a))
-    top.position.y = -0.18; top.receiveShadow = true; island.add(top)
-    let y = -0.36
-    for (const [c, h] of [[0xf3e3c4, 0.5], [0xf6c3d4, 0.42], [0xd9cbf6, 0.46], [0xb9a3ec, 0.36]]) {
-      const s = new THREE.Mesh(new RoundedBoxGeometry(SIZE - 0.08, h, SIZE - 0.08, 3, 0.12),
-        new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3 }))
-      s.position.y = y - h / 2; y -= h; island.add(s)
+    // 땅·울타리 — 집터가 열리면(ext) +x 로 넓혀 다시 만든다
+    const ground = new THREE.Group(); island.add(ground)
+    const fenceMat = mat(0xf5ead6)
+    let extOn = null
+    function buildGround(ext) {
+      if (extOn === ext) return
+      const wasExt = extOn === true
+      extOn = ext
+      for (const c of [...ground.children]) { ground.remove(c); c.geometry.dispose(); if (c.material !== fenceMat) c.material.dispose() }
+      const E = ext ? EXT : 0, W = SIZE + E, cx = E / 2
+      const top = new THREE.Mesh(new RoundedBoxGeometry(W, 0.36, SIZE, 4, 0.14), mat(0x93d39a))
+      top.position.set(cx, -0.18, 0); top.receiveShadow = true; ground.add(top)
+      let y = -0.36
+      for (const [c, h] of [[0xf3e3c4, 0.5], [0xf6c3d4, 0.42], [0xd9cbf6, 0.46], [0xb9a3ec, 0.36]]) {
+        const s = new THREE.Mesh(new RoundedBoxGeometry(W - 0.08, h, SIZE - 0.08, 3, 0.12),
+          new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.3 }))
+        s.position.set(cx, y - h / 2, 0); y -= h; ground.add(s)
+      }
+      // 울타리 — 뒤쪽(−z)과 오른쪽(+x) 가장자리
+      const post = (x, z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), fenceMat); p.position.set(x, 0.21, z); p.castShadow = true; ground.add(p) }
+      const xr = 2.95 + E, nBack = Math.round((5.8 + E) / 0.483)
+      for (let i = 0; i <= nBack; i++) post(-2.9 + i * (5.8 + E) / nBack, -2.95)
+      for (let i = 0; i < 13; i++) post(xr, -2.9 + i * 0.483)
+      for (const [x, z, w, d] of [[cx, -2.95, 5.9 + E, 0.05], [xr, 0, 0.05, 5.9]]) for (const h of [0.15, 0.32]) {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), fenceMat); r.position.set(x, h, z); ground.add(r)
+      }
+      // 밭에서 집터로 가는 디딤돌
+      if (ext) for (const [x, z] of [[3.0, 0.75], [3.4, 0.6], [3.8, 0.7]]) {
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 14), mat(0xe9e0d2, { roughness: 0.9 }))
+        st.position.set(x, 0.015, z); st.receiveShadow = true; ground.add(st)
+      }
+      // 넓어진 만큼 물러나 본다(둘레를 도는 중심도 섬 가운데로)
+      const dir = camera.position.clone().sub(controls.target)
+      controls.target.x = cx * 0.85
+      const tall = (host.clientWidth || window.innerWidth) < (host.clientHeight || window.innerHeight) // 세로 화면은 더 물러나야 긴 섬이 다 보인다
+      const zoom = tall ? 1.55 : 1.28
+      controls.minDistance = ext ? 13 : 11; controls.maxDistance = ext ? (tall ? 38 : 31) : 24
+      camera.position.copy(controls.target).add(dir.setLength(Math.max(controls.minDistance, Math.min(controls.maxDistance, dir.length() * (ext ? zoom : wasExt ? 1 / zoom : 1)))))
+      sun.shadow.camera.right = 6 + E; sun.shadow.camera.updateProjectionMatrix()
     }
     const pond = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.3, 1.7, 4, 0.12),
       new THREE.MeshPhysicalMaterial({ color: 0xbfe8f6, transmission: 0.92, thickness: 0.6, roughness: 0.08, ior: 1.3, clearcoat: 1 }))
     pond.position.set(POND.x, 0.02, POND.z); island.add(pond)
     const lily = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18), mat(0x6fbf73))
     lily.position.set(-1.8, 0.19, 1.85); island.add(lily)
-
-    // 울타리
-    const fenceMat = mat(0xf5ead6)
-    for (let i = 0; i < 13; i++) {
-      const t = -2.9 + i * 0.483
-      for (const [x, z] of [[t, -2.95], [2.95, t]]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), fenceMat)
-        p.position.set(x, 0.21, z); p.castShadow = true; island.add(p)
-      }
-    }
-    for (const [x, z, w, d] of [[0, -2.95, 5.9, 0.05], [2.95, 0, 0.05, 5.9]]) for (const h of [0.15, 0.32]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), fenceMat); r.position.set(x, h, z); island.add(r)
-    }
 
     // 헛간(미니게임)
     const shed = new THREE.Group()
@@ -263,8 +285,11 @@ export default function FarmScene(props) {
     // ── 손님들: 새(냥이가 쫓는다)·두더지(눌러 잡는다)·지렁이(그냥 기어다닌다) — critters.js ──
     const critters = makeCritters({ THREE, island, mat, pickable, unpick, plots, reduce })
     if (process.env.NODE_ENV === 'development') window.__farmCritters = critters
+    if (process.env.NODE_ENV === 'development') window.__farmView = { camera, controls }
     // ── 꽃밭(잡초 500개 보상) + 냥이 일: 물주기·밭갈기·낮잠 — garden.js ──
     const garden = makeGarden({ THREE, island, mat, reduce })
+    // ── 집터와 집(목재) — house.js ──
+    const house = makeHouse({ THREE, RoundedBoxGeometry, island, mat, pickable, unpick, reduce })
     let job = null, napping = false
 
     // ── 구름·비(꾸밈) ──
@@ -323,6 +348,7 @@ export default function FarmScene(props) {
       setCat(P.catImg)
       setWeeds(P.weeds || [])
       garden.setFlowers(P.flowers || null)
+      buildGround(!!P.house); house.set(P.house || null)
       night = !!P.night
     }
     apiRef.current = { sync, rain: startRain, hop: () => { catSprite.userData.hop = 1 },
@@ -335,6 +361,8 @@ export default function FarmScene(props) {
       },
       // 밭갈기 — 네 칸을 차례로 돌며 고랑을 낸다
       till: () => { if (!napping) job = { kind: 'till', targets: plots.map(p => ({ at: new THREE.Vector3(p.x + 0.45, 0.11, p.z + 0.1), plot: p })), i: 0, wait: 0 } },
+      // 집 짓기 — 냥이가 집 앞으로 가서 폴짝
+      build: () => { if (napping) return; job = null; catGoal.copy(house.front()); catWait = 3; catSprite.userData.hop = 1 },
       nap: (on) => { napping = !!on; if (napping) { job = null; catGoal.copy(cat.position) } else catSprite.userData.hop = 1 },
       walkTo: (i) => { const p = plots[i]; if (p) { catGoal.set(p.x + 0.55, 0.11, p.z + 0.45); catWait = 1.4 } } }
     sync()
@@ -430,6 +458,7 @@ export default function FarmScene(props) {
       // 손님들 — 새가 냥이에게 쫓겨 날아가면 「훠이!」
       const shooed = critters.update(dt, t, { night, raining, catPos: cat.position, quiet: napping })
       garden.update(dt, t, { catPos: cat.position, napping })
+      house.update(dt, t, nightMix)
       for (const b of shooed) {
         catSprite.userData.hop = 1
         const r = renderer.domElement.getBoundingClientRect()
@@ -511,6 +540,9 @@ export default function FarmScene(props) {
   useEffect(() => { apiRef.current?.nap(props.nap) }, [props.nap])
   const flowerKey = props.flowers ? `${props.flowers.bloomed}:${props.flowers.stage}` : ''
   useEffect(() => { apiRef.current?.sync() }, [flowerKey])
+  const houseKey = props.house ? `${props.house.stage}:${props.house.wood}:${props.house.canBuild ? 1 : 0}:${props.house.style}` : ''
+  useEffect(() => { apiRef.current?.sync() }, [houseKey])
+  useEffect(() => { if (props.buildKey) apiRef.current?.build() }, [props.buildKey])
 
   return <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} aria-label="3D 냥밭 — 떠 있는 섬 위의 밭, 농부냥, 헛간, 구름" />
 }

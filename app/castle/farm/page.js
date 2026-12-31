@@ -21,6 +21,7 @@ import LoadingCat from '../../../components/LoadingCat'
 import CatTalk from '../../../components/CatTalk'
 import { holdMusicTrack, releaseMusicTrack, musicWanted, toggleMusic as flipMusic } from '../../../lib/sharedMusic'
 import { FLOWER, startFlowers, settleFlowers, waterFlowers, flowerView, fetchRainDays } from '../../../lib/flowerBed'
+import { WOOD, HOUSE_STAGE_NAMES, woodStatus, catchMole, buildHouse } from '../../../lib/farmWood'
 import s from './farm3d.module.css'
 
 const FarmScene = dynamic(() => import('../../../components/farm3d/FarmScene'), { ssr: false })
@@ -72,6 +73,12 @@ export default function Farm3DPage() {
   // 꽃밭(잡초 500개 보상 — lib/flowerBed). 기록 = weed_state.flowers
   const [flowers, setFlowers] = useState(null)
   const rainDaysRef = useRef(null)
+  // 목재·집(lib/farmWood) — 잡초 500개 뒤에만 드러난다. 기록 = weed_state.moles · weed_state.house
+  const [moles, setMoles] = useState(0)
+  const [houseStage, setHouseStage] = useState(0)
+  const [buildKey, setBuildKey] = useState(0)
+  const [houseStyle, setHouseStyle] = useState('log')
+  const moleSaveTimer = useRef(0)
 
   useEffect(() => {
     setFarmCat(getSavedFarmCat())
@@ -90,7 +97,14 @@ export default function Farm3DPage() {
         { id: 'd3', born: now - 8 * 3600e3, x: 30, y: 88 }, { id: 'd4', born: now - 1 * 3600e3, x: 70, y: 64 },
       ], removed: 512, lastSpawn: now, penaltyCharged: false, rewarded: true,
         flowers: { growth: Math.min(10, +(new URLSearchParams(window.location.search).get('bloom') ?? 3)) * FLOWER.PER_FLOWER + 13 * (+(new URLSearchParams(window.location.search).get('bloom') ?? 3) < 10 ? 1 : 0), settledTo: ymd(new Date(now - 864e5)), days: {}, lastWater: 0 } }
-      weedRef.current = demo; setWeeds(demo.weeds); setWeedRemoved(512); setFlowers(demo.flowers)
+      // 예시: ?wood=가진 목재 &house=지은 단계 &style=log|jelly|cat &fresh=1(아직 안 열린 밭)
+      const q = new URLSearchParams(window.location.search)
+      const dw = Math.max(0, +(q.get('wood') ?? 2)), dh = Math.max(0, Math.min(WOOD.HOUSE_STAGES, +(q.get('house') ?? 0)))
+      if (q.get('fresh') === '1') { demo.removed = 120; demo.rewarded = false; delete demo.flowers }
+      else { demo.removed = WOOD.START_WEEDS + (dw + dh) * WOOD.WEEDS_PER + 37; demo.moles = (dw + dh) * WOOD.MOLES_PER + 6; demo.house = { stage: dh } }
+      if (q.get('style')) setHouseStyle(q.get('style'))
+      weedRef.current = demo; setWeeds(demo.weeds); setWeedRemoved(demo.removed); setFlowers(demo.flowers || null)
+      setMoles(demo.moles || 0); setHouseStage(demo.house?.stage || 0)
       setAttended(11); setHarvest(1); harvestRef.current = 1
       setTicketValid(true); ticketValidRef.current = true
       setAllowed(true); setLoading(false)
@@ -122,6 +136,7 @@ export default function Farm3DPage() {
     const { state, cropLoss } = tickWeeds(pref?.weed_state, Date.now(), valid)
     weedRef.current = state
     setWeeds(state.weeds); setWeedRemoved(state.removed)
+    setMoles(state.moles || 0); setHouseStage(woodStatus(state).stage)
     if (cropLoss > 0) applyCropLoss(cropLoss)
     persistWeeds(state)
     setLoading(false)
@@ -265,9 +280,11 @@ export default function Farm3DPage() {
       if (!w) return
       const r = pullWeed(weedRef.current, w, Date.now())
       if (!r) return showTag(`잡초 ${weedStage(w, Date.now())}/${WEED.STAGES} · ${WEED.REMOVABLE_STAGE}단계부터 뽑아요`, x, y)
+      const gotWood = woodStatus(r.state).earned > woodStatus(weedRef.current).earned
       weedRef.current = r.state
       setWeeds(r.state.weeds); setWeedRemoved(r.state.removed)
       floatText('뽑았다!', x, y - 10)
+      if (gotWood) setTimeout(() => floatText('목재 +1', x, y - 10), 500)
       if (r.gotReward) { setWeedReward(true); notifyWeedReward(r.state.removed) }
       persistWeeds(r.state)
       return
@@ -277,10 +294,33 @@ export default function Farm3DPage() {
     if (kind === 'cat') { if (talkRef.current) return talkRef.current.next(); return showTag(`${activeCat.name} · 오늘도 밭일 중`, x, y) }
     if (kind === 'bird') return showTag(data.landed ? '새가 작물을 쪼아요 — 냥이가 쫓아가요!' : '새가 날아와요', x, y)
     if (kind === 'bird-shoo') return floatText('훠이!', x, y - 10)
-    if (kind === 'mole') return floatText(`두더지 잡았다! ${data.caught}`, x, y - 10)
+    if (kind === 'mole') {
+      floatText(`두더지 잡았다! ${data.caught}`, x, y - 10)
+      const prev = weedRef.current, next = catchMole(prev)
+      if (next === prev) return // 아직 안 열렸거나 다 모았다 — 세지 않는다
+      weedRef.current = next; setMoles(next.moles)
+      if (woodStatus(next).earned > woodStatus(prev).earned) setTimeout(() => floatText('목재 +1', x, y - 10), 500)
+      clearTimeout(moleSaveTimer.current) // 연달아 잡을 때는 마지막에 한 번만 저장
+      moleSaveTimer.current = setTimeout(() => persistWeeds(weedRef.current), 1200)
+      return
+    }
+    if (kind === 'house') {
+      if (wood.canBuild) return doBuild(x, y)
+      if (wood.done) return showTag('우리 집 · 다 지었어요', x, y)
+      return showTag(`집터 · 목재 ${wood.have}개 — 집 모양은 곧 고를 수 있어요`, x, y)
+    }
     if (kind === 'worm') return showTag('지렁이 · 흙을 좋게 해 줘요 (그냥 두어도 돼요)', x, y)
     if (kind === 'cloud') return showTag('비가 와요 (꾸밈 · 작물은 출석으로 자라요)', x, y)
     if (kind === 'sun') return showTag(night ? '달빛이 번져요' : '햇살이 번져요 ☀️', x, y)
+  }
+
+  // 집 한 단계 짓기 — 목재 1개
+  function doBuild(x, y) {
+    if (nap) return showTag('냥이가 자고 있어요 · 낮잠을 끄면 일해요', x, y)
+    const next = buildHouse(weedRef.current); if (!next) return
+    weedRef.current = next; setHouseStage(next.house.stage); persistWeeds(next)
+    setBuildKey(k => k + 1)
+    floatText(next.house.stage >= WOOD.HOUSE_STAGES ? '집을 다 지었어요' : `${HOUSE_STAGE_NAMES[next.house.stage]}을 올렸어요`, x, y - 10)
   }
 
   // 잡초 500개 → 운영진 알림(선물을 건네는 쪽이 스튜디오다). 보상 플래그가 처음 켜질 때 한 번만.
@@ -305,6 +345,11 @@ export default function Farm3DPage() {
   const rainingNow = !!(weather && isPrecip(weather.code))
   const fView = useMemo(() => flowers ? flowerView(flowers, Date.now(), rainingNow) : null, [flowers, rainingNow]) // flowers = 보상 받은 학생만 채워진다
 
+  // 목재·집 — 안 열린 사람에겐 null(장면·현황 어디에도 없다)
+  const wood = woodStatus({ removed: weedRemoved, moles, house: { stage: houseStage } })
+  const houseView = useMemo(() => wood.unlocked ? { stage: wood.stage, wood: wood.have, canBuild: wood.canBuild, style: houseStyle } : null,
+    [wood.unlocked, wood.stage, wood.have, wood.canBuild, houseStyle])
+
   if (!allowed || loading) return <LoadingCat />
 
   const pending = weedView.filter(w => w.removable).length
@@ -318,7 +363,7 @@ export default function Farm3DPage() {
       ) : (
         <FarmScene plots={plots} crop={activeCat.crop} catImg={activeCat.img} weeds={weedView}
           night={night} rainKey={rainKey} walkKey={walkKey} reducedMotion={reducedMotion}
-          flowers={fView} waterKey={waterKey} tillKey={tillKey} nap={nap}
+          flowers={fView} house={houseView} buildKey={buildKey} waterKey={waterKey} tillKey={tillKey} nap={nap}
           catAnchorRef={catAnchorRef} onPick={onPick} onFail={() => setFallback(true)} />
       )}
 
@@ -353,6 +398,7 @@ export default function Farm3DPage() {
           <span className={s.miniLine}>
             <span>수확 <b>{harvest}</b></span>
             <span>잡초 <b>{weedRemoved}</b></span>
+            {wood.unlocked && <span>목재 <b>{wood.have}</b></span>}
             <span>{weather ? `${weather.icon} ${weather.temp}°` : '—'}</span>
             {cropReady && <span className={s.miniReady}>수확할 수 있어요</span>}
           </span>
@@ -399,6 +445,18 @@ export default function Farm3DPage() {
                   &nbsp;{fView.todayWater > FLOWER.BEST ? '너무 많아요' : fView.todayWater === FLOWER.BEST ? '딱 좋아요' : '하루 세 번이 딱 좋아요'}</span>)}
           </div>
         )}
+        {wood.unlocked && (
+          <div className={s.house}>
+            <b>목재 {wood.have}개 · 집터</b>
+            <span>다음 목재까지 잡초 {wood.weedIn}/{WOOD.WEEDS_PER} · 두더지 {wood.moleIn}/{WOOD.MOLES_PER}</span>
+            {!wood.open && <span className={s.muted}>목재로 집을 지어요 · 집 모양은 곧 고를 수 있어요</span>}
+            {wood.canBuild && (
+              <button className={`${s.btn} ${s.primary}`} onClick={e => doBuild(e.clientX, e.clientY)}>
+                {HOUSE_STAGE_NAMES[wood.stage + 1]} 올리기 · 목재 {WOOD.WOOD_PER_STAGE}개
+              </button>
+            )}
+          </div>
+        )}
         {weedReward && <div className={s.reward}>🎁 잡초 {WEED.REWARD_AT}개! 드로잉노트 + 연필을 받으러 오세요</div>}
         <div className={s.row}>
           <button className={s.btn} onClick={() => setRainKey(k => k + 1)}>비 내리기</button>
@@ -408,7 +466,7 @@ export default function Farm3DPage() {
       </section>
       )}
 
-      <div className={s.how}><b>How to play</b> — 다 익은 앞 칸 작물을 눌러 수확 · 빨간 고리 잡초를 눌러 뽑기 · 튀어나온 두더지를 눌러 잡기 · 새가 오면 냥이가 쫓아요(새를 누르면 바로) · 왼쪽 단추로 물주기·낮잠·밭갈기 · 헛간 = 미니게임 · 빈 곳을 끌어 섬 돌려 보기</div>
+      <div className={s.how}><b>How to play</b> — 다 익은 앞 칸 작물을 눌러 수확 · 빨간 고리 잡초를 눌러 뽑기 · 튀어나온 두더지를 눌러 잡기 · 새가 오면 냥이가 쫓아요(새를 누르면 바로) · 왼쪽 단추로 물주기·낮잠·밭갈기 · 헛간 = 미니게임{wood.unlocked ? ' · 잡초 200개와 두더지 20마리마다 목재 1개' : ''} · 빈 곳을 끌어 섬 돌려 보기</div>
       {!fallback && !shedOpen && !mixOpen && !tetrisOpen && (devRef.current || user) &&
         <CatTalk place="farm" user={user} cat={talkCat} farm={talkFarm} anchorRef={catAnchorRef} controlRef={talkRef} />}
       <div className={s.badge}>미리보기 · 기존 냥밭과 같은 기록이에요</div>

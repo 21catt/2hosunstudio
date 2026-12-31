@@ -99,3 +99,7 @@
   .hideBtn span:last-child { position: absolute; right: 4px; }
   .panelMini { padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 }
+
+/* 목재·집(잡초 500개 뒤에만) */
+.house { display: grid; gap: 6px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(135deg, #fff6e6, #f3ecdf); font-size: 12px; }
+.house b { font-size: 13px; }
