@@ -39,7 +39,7 @@ const TIMES = [
   ['인물화', [['화 · 수 · 목', '2시 · 7시'], ['일', '12시 · 4시']]],
   ['인체 드로잉', [['토', '5시']]],
   ['조소 기초 두상', [['수', '6시 30분'], ['토', '11시']]],
-  ['원데이 체험', [['수', '2시 · 7시'], ['토', '11시 30분']]],
+  ['원데이 체험', [['화 · 목', '12시 · 7시'], ['수', '12시 · 2시 · 7시'], ['토', '11시 30분'], ['일', '12시 · 4시']]],
 ]
 
 // 요일 기준 표는 위 TIMES 에서 파생한다 — 시간을 두 곳에 적으면 언젠가 갈린다.
@@ -224,7 +224,7 @@ export default function IntroPage() {
             <div>
               <div style={{ fontSize: 13, fontWeight: 800, color: K.accent }}>망설여지면 하루만</div>
               <div style={{ fontSize: 20, fontWeight: 800, margin: '2px 0 3px' }}>원데이 체험</div>
-              <div style={{ fontSize: 14.5, color: K.sub, fontWeight: 600 }}>수요일 · 토요일 · 재료 준비 없이</div>
+              <div style={{ fontSize: 14.5, color: K.sub, fontWeight: 600 }}>화 · 수 · 목 · 토 · 일 · 재료 준비 없이</div>
             </div>
           </div>
           <Link href="/signup" style={{ ...cta, background: '#fff', color: K.accent, border: `1.5px solid ${K.accent}`,
