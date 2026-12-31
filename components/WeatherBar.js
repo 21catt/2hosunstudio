@@ -13,6 +13,18 @@ const ICONS = {
   95: '⛈', 96: '⛈', 99: '⛈',
 }
 
+// 예보 코드는 0~2°C 근처에서 눈을 「비·이슬비」로 주는 일이 잦다(2026-12-31 실측: 신도림 0.6°C · 눈이 오는데 code 53).
+// 비 종류 코드인데 기온이 SNOW_BELOW 이하면 눈 코드로 바꿔 준다 — 홈 배경·냥밭·날씨 아이콘이 모두 이 값을 쓴다.
+export const SNOW_BELOW = 1.5
+export function snowAware(code, temp) {
+  if (typeof temp !== 'number' || temp > SNOW_BELOW) return code
+  if (code >= 51 && code <= 57) return 71          // 이슬비 → 약한 눈
+  if (code === 61 || code === 66 || code === 80) return 71
+  if (code === 63 || code === 81) return 73
+  if (code === 65 || code === 67 || code === 82) return 75
+  return code
+}
+
 export function useTodayWeather() {
   const [weather, setWeather] = useState(null)
   useEffect(() => {
@@ -23,7 +35,11 @@ export function useTodayWeather() {
       .catch(() => {})
   }, [])
   // 그릴 때마다 새 객체를 주면 [weather] 를 쓰는 효과가 끝없이 다시 돈다(비 오는 날 3D 냥밭이 멈췄다)
-  return useMemo(() => weather ? { icon: ICONS[weather.weather_code] || '🌤', temp: Math.round(weather.temperature_2m), code: weather.weather_code } : null, [weather])
+  return useMemo(() => {
+    if (!weather) return null
+    const code = snowAware(weather.weather_code, weather.temperature_2m)
+    return { icon: ICONS[code] || '🌤', temp: Math.round(weather.temperature_2m), code }
+  }, [weather])
 }
 
 // 오늘 날씨 — 하단 내비와 같은 라인아트 톤(아웃라인 SVG). open-meteo weather_code 기준.
