@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
 import { isTeacher, isPendingStaff, isResident } from '../../lib/roles'
 import { staffBlocked } from '../../lib/approval'
-import { NavIcon } from '../../components/NavIcons'
-import { LogoMark } from '../../components/Deco'
 import Facade from '../../components/artistStudio/Facade'
 import { primeMusic } from '../../lib/sharedMusic'
+import { ICONS } from '../signup/JoinStart'
+import s from '../signup/join.module.css'
 
 // 픽셀 건물에서 고르는 문 — at: 그 문으로 당겨 볼 지점(건물 그림의 %)
 const PX = {
@@ -28,7 +28,11 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [resetEmail, setResetEmail] = useState('')
   const [resetSent, setResetSent] = useState(false)
-  const [sceneFail, setSceneFail] = useState(false)   // 픽셀 건물을 못 띄우면 예전 카드 화면으로
+  const [sceneFail, setSceneFail] = useState(false)   // 픽셀 건물을 못 띄우면 카드 화면으로
+  // 기본 = 예약 앱 무드의 카드 화면(2026-12-31 사용자: 「메인에서 로그인·가입에 들어가면 아직 픽셀 스타일」).
+  // 픽셀 건물 입구는 지우지 않고 /login?door=1 로만 연다.
+  const [scene, setScene] = useState(false)
+  useEffect(() => { setScene(new URLSearchParams(window.location.search).get('door') === '1') }, [])
 
   // 역할 선택 시 그 역할의 마지막 로그인 이메일 자동 채우기
   useEffect(() => {
@@ -132,7 +136,7 @@ export default function LoginPage() {
 
   // 픽셀 건물 화면 — 문을 고르면 그 자리로 당겨지고 아래에서 로그인 창이 올라온다.
   // 로그인 판정(handleLogin)과 비밀번호 찾기(handleReset)는 카드 화면과 같은 것을 쓴다.
-  if (!sceneFail) {
+  if (scene && !sceneFail) {
     const px = PX[selectedRole] || PX.student
     const pick = id => { setSelectedRole(id); setError(''); setStep(1) }
     const out = () => { setStep(0); setError(''); setResetSent(false) }
@@ -192,188 +196,87 @@ export default function LoginPage() {
     )
   }
 
-  // 역할 선택 화면(픽셀 건물을 못 띄웠을 때)
+  // ── 카드 화면(기본) — 가입 화면과 같은 무드(app/signup/join.module.css) ──
+  const pickRole = id => { setSelectedRole(id); setError(''); setStep(1) }
   if (step === 0) return (
-    <>
-      <div className="p-header">
-        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-          <LogoMark />
-          <span className="p-title">2호선 스튜디오</span>
-        </div>
-      </div>
-      <div className="page-body" style={{ paddingTop:36 }}>
-        <div style={{ textAlign:'center', marginBottom:26 }}>
-          <div style={{ fontSize:44, marginBottom:10 }}>🐱</div>
-          <div style={{ fontSize:18, fontWeight:800, color:'var(--td)', marginBottom:6 }}>어떤 계정으로 로그인할까요?</div>
-          <div style={{ fontSize:12, color:'var(--tmu)' }}>역할을 선택하면 로그인 화면으로 이동해요</div>
-        </div>
-
+    <main className={s.page}>
+      <div className={s.card}>
+        <p className={s.logo}>2HOSUN<br />STUDIO</p>
+        <h1 className={s.h1}>다시 만나서 반가워요</h1>
+        <p className={s.sub}>어떤 계정으로 들어갈까요?</p>
         {[
-          { id:'student', icon:'users', name:'수강생', desc:'수업 예약 · 출석 · 냥밭' },
-          { id:'artist', icon:'palette', name:'전시 참여작가', desc:'회의 일정 참여 · 냥밭 활동' },
-          { id:'resident', icon:'home', name:'상주작가', desc:'작업실 출석 · 하루 기록 · 커피타임' },
+          { id:'student', icon:'student', tone:s.pink, name:'수강생', desc:'수업 예약 · 출석 · 냥밭' },
+          { id:'artist', icon:'artist', tone:s.mint, name:'전시 참여 작가', desc:'회의 일정 · 냥밭 활동' },
+          { id:'resident', icon:'resident', tone:s.warm, name:'상주작가', desc:'작업실 출석 · 하루 기록 · 커피타임' },
         ].map(r => (
-          <div key={r.id} onClick={() => { setSelectedRole(r.id); setStep(1) }}
-            style={{ border:'1.5px solid var(--g2)', background:'#fff', borderRadius:16, padding:'16px 16px', marginBottom:10,
-              display:'flex', alignItems:'center', gap:14, cursor:'pointer' }}>
-            <div style={{ width:48, height:48, borderRadius:14, background:'var(--acBg)', border:'1.5px solid var(--ac)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
-              <NavIcon name={r.icon} color="var(--ac)" size={24} />
-            </div>
-            <div style={{ flex:1 }}>
-              <div style={{ fontSize:15, fontWeight:800, color:'var(--td)', marginBottom:3 }}>{r.name}</div>
-              <div style={{ fontSize:11, color:'var(--tmu)' }}>{r.desc}</div>
-            </div>
-            <span style={{ fontSize:18, color:'var(--tmu)' }}>›</span>
-          </div>
+          <button key={r.id} type="button" className={s.row} onClick={() => pickRole(r.id)}>
+            <span className={`${s.bubble} ${r.tone}`}>{ICONS[r.icon]}</span>
+            <span className={s.txt}><b>{r.name}</b><i>{r.desc}</i></span><em>›</em>
+          </button>
         ))}
-
-        <button className="btn-secondary" style={{ marginTop:6 }} onClick={() => router.push('/signup')}>
-          계정이 없어요 → 가입하기
-        </button>
-
-        {/* 강사와 관리자는 권한이 달라 입구를 분리한다(강사는 오너 승인 후 이용) */}
-        <div style={{ display:'flex', gap:8, marginTop:22 }}>
-          {[
-            { id:'teacher', label:'강사 로그인', icon:'clipboard' },
-            { id:'admin', label:'관리자 로그인', icon:'card' },
-          ].map(r => (
-            <div key={r.id} onClick={() => { setSelectedRole(r.id); setStep(1) }}
-              style={{ flex:1, border:'1.5px solid var(--g2)', background:'var(--g1)', borderRadius:14, padding:'12px 10px',
-                display:'flex', flexDirection:'column', alignItems:'center', gap:6, cursor:'pointer' }}>
-              <NavIcon name={r.icon} color="var(--tm)" size={20} />
-              <span style={{ fontSize:11.5, fontWeight:800, color:'var(--tm)' }}>{r.label}</span>
-            </div>
-          ))}
-        </div>
-
+        <button type="button" className={s.ghost} onClick={() => router.push('/signup')}>처음이에요 · 가입하거나 둘러보기</button>
+        <p className={s.note}>
+          <button type="button" className={s.link} onClick={() => pickRole('teacher')}>강사 로그인</button> ·{' '}
+          <button type="button" className={s.link} onClick={() => pickRole('admin')}>관리자 로그인</button> ·{' '}
+          <button type="button" className={s.link} onClick={() => router.push('/open-studio')}>오픈 스튜디오 구경</button>
+        </p>
       </div>
-    </>
+    </main>
   )
 
   // 비밀번호 찾기
   if (step === 2) return (
-    <>
-      <div className="p-header">
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <button onClick={() => { setStep(1); setError(''); setResetSent(false) }}
-            style={{ background:'var(--surf)', border:'1.5px solid var(--g2)', borderRadius:'50%', width:32, height:32, cursor:'pointer', color:'var(--td)', fontSize:18 }}>‹</button>
-          <span className="p-title">비밀번호 찾기</span>
-        </div>
-      </div>
-      <div className="page-body" style={{ paddingTop:40 }}>
+    <main className={s.page}>
+      <button className={s.back} onClick={() => { setStep(1); setError(''); setResetSent(false) }} aria-label="로그인으로">‹</button>
+      <div className={s.card}>
+        <div className={`${s.bubble} ${s.big} ${s.warm}`}>{ICONS.spark}</div>
         {resetSent ? (
-          <div style={{ textAlign:'center' }}>
-            <div style={{ fontSize:48, marginBottom:16 }}>📧</div>
-            <div style={{ fontSize:16, fontWeight:800, color:'var(--td)', marginBottom:8 }}>이메일을 확인해 주세요</div>
-            <div style={{ fontSize:12, color:'var(--tmu)', lineHeight:1.7, marginBottom:24 }}>
-              {resetEmail} 으로<br/>비밀번호 재설정 링크를 보냈어요
-            </div>
-            <button className="btn-primary" onClick={() => { setStep(1); setResetSent(false) }}>
-              로그인으로 돌아가기
-            </button>
-          </div>
+          <>
+            <h1 className={s.h1}>메일을 확인해 주세요</h1>
+            <p className={s.sub}>{resetEmail} 으로 비밀번호 재설정 링크를 보냈어요.</p>
+            <button type="button" className={s.primary} onClick={() => { setStep(1); setResetSent(false) }}>로그인으로 돌아가기</button>
+          </>
         ) : (
           <>
-            <div style={{ textAlign:'center', marginBottom:28 }}>
-              <div style={{ fontSize:48, marginBottom:10 }}>🔑</div>
-              <div style={{ fontSize:16, fontWeight:800, color:'var(--td)', marginBottom:6 }}>비밀번호 재설정</div>
-              <div style={{ fontSize:12, color:'var(--tmu)', lineHeight:1.6 }}>
-                가입한 이메일을 입력하면<br/>재설정 링크를 보내드려요
-              </div>
-            </div>
-            <div className="field">
-              <label>이메일</label>
-              <input type="email" placeholder="가입한 이메일 입력"
-                value={resetEmail} onChange={e => setResetEmail(e.target.value)}/>
-            </div>
-            {error && <div style={{ color:'#c0392b', fontSize:12, marginBottom:12, fontWeight:600 }}>{error}</div>}
-            <button className="btn-primary" onClick={handleReset} disabled={!resetEmail}>
-              재설정 링크 보내기
-            </button>
+            <h1 className={s.h1}>비밀번호를 잊으셨나요?</h1>
+            <p className={s.sub}>가입한 이메일을 적으면 재설정 링크를 보내 드려요.</p>
+            <label className={s.field}><span>이메일</span>
+              <input type="email" placeholder="가입한 이메일" value={resetEmail} onChange={e => setResetEmail(e.target.value)} autoComplete="email" /></label>
+            <p className={s.err} role="alert">{error}</p>
+            <button type="button" className={s.primary} onClick={handleReset} disabled={!resetEmail}>재설정 링크 보내기</button>
           </>
         )}
       </div>
-    </>
+    </main>
   )
 
-  // 로그인 화면
+  // 로그인
   const ROLE_UI = {
-    teacher: { emoji:'✏️', title:'강사 로그인', hint:'담당 수업·출석·기록 피드백' },
-    admin:   { emoji:'🔑', title:'관리자 로그인', hint:'전체 운영·수강권·정산' },
-    artist:  { emoji:'🖼️', title:'작가 로그인', hint:'' },
-    resident:{ emoji:'🏠', title:'상주작가 로그인', hint:'2호선 작업실에 자리가 있는 작가' },
-    student: { emoji:'🐱', title:'수강생 로그인', hint:'' },
+    teacher: { icon:'pencil', tone:'', title:'강사 로그인', hint:'담당 수업 · 출석 · 기록 피드백', join:'강사 계정이 없어요 · 강사로 가입하기', to:'/signup?role=teacher', note:'강사 가입은 관리자 승인 후 로그인할 수 있어요.' },
+    admin:   { icon:'guest', tone:'', title:'관리자 로그인', hint:'전체 운영 · 수강권 · 정산', join:'관리자 계정이 없어요 · 관리자로 가입하기', to:'/signup?role=admin', note:'관리자 가입은 오너 승인 후 로그인할 수 있어요. 운영 전권이 열리는 계정이에요.' },
+    artist:  { icon:'artist', tone:s.mint, title:'전시 참여 작가 로그인', hint:'회의 일정이 기다리고 있어요.', join:'처음이에요 · 가입하기', to:'/signup' },
+    resident:{ icon:'resident', tone:s.warm, title:'상주작가 로그인', hint:'작업실 불이 켜져 있어요.', join:'처음이에요 · 상주작가로 가입하기', to:'/signup?role=resident', note:'가입하면 바로 내 자리를 고르고 작업실로 들어가요.' },
+    student: { icon:'student', tone:s.pink, title:'수강생 로그인', hint:'오늘도 그리러 오셨네요.', join:'처음이에요 · 가입하기', to:'/signup' },
   }
-  const roleUI = ROLE_UI[selectedRole] || ROLE_UI.student
-  const roleEmoji = roleUI.emoji
-  const roleTitle = roleUI.title
+  const ui = ROLE_UI[selectedRole] || ROLE_UI.student
 
   return (
-    <>
-      <div className="p-header">
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <button onClick={() => { setStep(0); setError('') }}
-            style={{ background:'var(--surf)', border:'1.5px solid var(--g2)', borderRadius:'50%', width:32, height:32, cursor:'pointer', color:'var(--td)', fontSize:18 }}>‹</button>
-          <span className="p-title">{roleTitle}</span>
-        </div>
-      </div>
-      <div className="page-body" style={{ paddingTop:40 }}>
-        <div style={{ textAlign:'center', marginBottom:32 }}>
-          <div style={{ fontSize:48, marginBottom:10 }}>{roleEmoji}</div>
-          <div style={{ fontSize:18, fontWeight:800, color:'var(--td)', marginBottom:6 }}>{roleTitle}</div>
-          <div style={{ fontSize:12, color:'var(--tmu)' }}>{roleUI.hint || '2호선 스튜디오에 오신 걸 환영해요'}</div>
-        </div>
-
-        <div className="field">
-          <label>이메일</label>
-          <input type="email" placeholder="example@email.com"
-  autoComplete="username"
-  value={email} onChange={e => setEmail(e.target.value)}/>
-        </div>
-        <div className="field">
-          <label>비밀번호</label>
-          <input type="password" placeholder="비밀번호 입력"
-  autoComplete="current-password"
-  value={pw} onChange={e => setPw(e.target.value)}
-  onKeyDown={e => e.key==='Enter' && handleLogin()}/>
-        </div>
-
-        {error && <div style={{ color:'#c0392b', fontSize:12, marginBottom:12, fontWeight:600 }}>{error}</div>}
-
-        <div style={{ textAlign:'right', marginBottom:16 }}>
-          <span onClick={() => { setStep(2); setError('') }}
-            style={{ fontSize:11, color:'var(--g4)', fontWeight:700, cursor:'pointer' }}>
-            비밀번호를 잊으셨나요?
-          </span>
-        </div>
-
-        <button className="btn-primary" onClick={handleLogin} disabled={loading||!email||!pw}>
-          {loading ? '로그인 중...' : '로그인'}
-        </button>
-        <button className="btn-secondary"
-          onClick={() => router.push(
-            selectedRole === 'teacher' ? '/signup?role=teacher'
-            : selectedRole === 'admin' ? '/signup?role=admin'
-            : selectedRole === 'resident' ? '/signup?role=resident'
-            : '/signup')}>
-          {selectedRole === 'teacher' ? '강사 계정이 없어요 → 강사로 가입하기'
-           : selectedRole === 'admin' ? '관리자 계정이 없어요 → 관리자로 가입하기'
-           : selectedRole === 'resident' ? '계정이 없어요 → 상주작가로 가입하기'
-           : '계정이 없어요 → 가입하기'}
-        </button>
-        {selectedRole === 'resident' && (
-          <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
-            가입하면 바로 내 자리를 고르고 작업실로 들어가요.
-          </div>
-        )}
-        {(selectedRole === 'teacher' || selectedRole === 'admin') && (
-          <div style={{ fontSize:11, color:'var(--tmu)', textAlign:'center', marginTop:10, lineHeight:1.6 }}>
-            {selectedRole === 'admin'
-              ? '관리자 가입은 오너 승인 후 로그인할 수 있어요. 운영 전권이 열리는 계정이에요.'
-              : '강사 가입은 관리자 승인 후 로그인할 수 있어요.'}
-          </div>
-        )}
-      </div>
-    </>
+    <main className={s.page}>
+      <button className={s.back} onClick={() => { setStep(0); setError('') }} aria-label="뒤로">‹</button>
+      <form className={s.card} noValidate onSubmit={e => { e.preventDefault(); if (!loading && email && pw) handleLogin() }}>
+        <div className={`${s.bubble} ${s.big} ${ui.tone}`}>{ICONS[ui.icon]}</div>
+        <h1 className={s.h1}>{ui.title}</h1>
+        <p className={s.sub}>{ui.hint}</p>
+        <label className={s.field}><span>이메일</span>
+          <input type="email" placeholder="example@email.com" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label className={s.field}><span>비밀번호</span>
+          <input type="password" placeholder="비밀번호" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
+        <p className={s.err} role="alert">{error}</p>
+        <button className={s.primary} type="submit" disabled={loading || !email || !pw}>{loading ? '들어가는 중…' : '로그인'}</button>
+        <button type="button" className={s.ghost} onClick={() => router.push(ui.to)}>{ui.join}</button>
+        <p className={s.note}><button type="button" className={s.link} onClick={() => { setStep(2); setError('') }}>비밀번호를 잊으셨나요?</button></p>
+        {ui.note && <p className={s.note}>{ui.note}</p>}
+      </form>
+    </main>
   )
 }
