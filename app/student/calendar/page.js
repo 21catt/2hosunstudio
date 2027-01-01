@@ -531,7 +531,8 @@ export default function CalendarPage() {
     sendPushToStaff(course.id, '🎨 원데이 신청', msg)
     // 카톡은 예약 행 INSERT 웹훅(/api/kakao/send)이 이미 보낸다 — 여기서 또 보내면 두 번 간다
     setSelCat(null); setSelCourse(null); setSelSchedule(null)
-    alert('원데이 신청 완료! 계약금 입금 확인 후 확정됩니다 🐾')
+    // 신청하면 곧바로 계좌번호·입금액(2027-01-01 사용자 지시 — 예전엔 알림 한 줄뿐이라 어디로 얼마를 보낼지 다시 찾아야 했다)
+    setDepositModal({ ...(nb || {}), class_name: course.name, class_date: dateStr, class_time: slot, amount: course.price || 0, oneday: true })
     loadData(user.id)
   }
 
@@ -885,10 +886,11 @@ export default function CalendarPage() {
         <div onClick={() => setDepositModal(null)} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.6)', zIndex:1100, display:'flex', alignItems:'center', justifyContent:'center', padding:20 }}>
           <div onClick={e => e.stopPropagation()} style={{ background:'var(--surf)', borderRadius:20, padding:'22px 20px', maxWidth:340, width:'100%' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
-              <div style={{ fontSize:16, fontWeight:800, color:'var(--td)' }}>입금 안내</div>
+              <div style={{ fontSize:16, fontWeight:800, color:'var(--td)' }}>{depositModal.oneday ? '원데이 신청 · 입금 안내' : '입금 안내'}</div>
               <span style={{ fontSize:10, fontWeight:700, background:'#FFF3CD', color:'#856404', padding:'3px 8px', borderRadius:20, border:'1px solid #FFD700' }}>입금 대기</span>
             </div>
             <div style={{ background:'var(--surf)', borderRadius:12, padding:'12px 14px', marginBottom:12 }}>
+              {depositModal.oneday && <div style={{ fontSize:13, fontWeight:800, color:'var(--td)', marginBottom:2 }}>{depositModal.class_name}</div>}
               <div style={{ fontSize:11, color:'var(--tmu)', marginBottom:4 }}>
                 {depositModal.class_date?.slice(5).replace('-','/')} {depositModal.class_time}
                 {depositModal.seat ? ` · ${depositModal.seat}자리` : ''}
@@ -902,7 +904,9 @@ export default function CalendarPage() {
               </div>
             </div>
             <div style={{ fontSize:11, color:'var(--tmu)', lineHeight:1.7, marginBottom:14 }}>
+              {depositModal.oneday && <>· <strong>입금하면 신청이 완료됩니다.</strong><br/></>}
               · 입금자명: <strong>{profileName}</strong> 으로 입금해 주세요.<br/>
+              {depositModal.oneday && <>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br/></>}
               · 24시간 내 입금하지 않으면 자동으로 취소됩니다.
             </div>
             <div style={{ display:'flex', gap:8 }}>
@@ -1300,9 +1304,11 @@ export default function CalendarPage() {
                       </div>
                       {onedayInfoOpen && (
                         <div style={{ marginTop: 6 }}>
-                          수강권 없이 <b>계약금 입금</b>으로 신청해요. 아래 계좌로 <b>입금자명</b>을 넣어 보내주세요.<br />
+                          <b>원데이 수업은 신청 후 입금하면 신청이 완료됩니다.</b><br />
+                          신청하면 계좌번호와 입금액을 바로 보여 드려요. <b>입금자명</b>을 넣어 보내주세요.<br />
                           <b>{DEPOSIT.bank} {DEPOSIT.account}</b> · 예금주 {DEPOSIT.holder}<br />
-                          <span className={bk.muted}>24시간 내 미입금 시 자동 취소돼요. 입금 확인 후 예약이 확정됩니다.</span>
+                          입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br />
+                          <span className={bk.muted}>24시간 내 미입금 시 자동 취소돼요.</span>
                         </div>
                       )}
                     </div>
@@ -1404,7 +1410,7 @@ export default function CalendarPage() {
             {!gSent ? (
               <>
                 <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:4 }}>{guestReq.course.category === 'oneday' ? '원데이 신청' : '수업 신청'}</div>
-                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>가입 없이 이름과 연락처로 신청돼요. 운영진이 확인하고 이 번호로 연락드려요.{guestReq.course.category === 'oneday' ? ' 입금 안내도 그때 드려요.' : ''}</div>
+                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>가입 없이 이름과 연락처로 신청돼요. 운영진이 확인하고 이 번호로 연락드려요.{guestReq.course.category === 'oneday' ? ' 원데이 수업은 신청 후 입금하면 신청이 완료됩니다.' : ''}</div>
                 <div style={{ background:'var(--acBg)', borderRadius:12, padding:'10px 12px', marginBottom:14 }}>
                   <div style={{ fontSize:13, fontWeight:800, color:'var(--acTx)' }}>{guestReq.course.name}</div>
                   <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginTop:2 }}>{guestReq.date} · {guestReq.schedule.start_time}~{guestReq.schedule.end_time}</div>
@@ -1425,9 +1431,25 @@ export default function CalendarPage() {
               <div style={{ textAlign:'center' }}>
                 <div style={{ fontSize:34, marginBottom:6 }}>🎉</div>
                 <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:6 }}>신청이 접수됐어요</div>
+                {guestReq.course.category === 'oneday' ? (<>
+                  <div style={{ background:'var(--bg)', borderRadius:12, padding:'12px 14px', marginBottom:10, textAlign:'left' }}>
+                    <div style={{ fontSize:10, fontWeight:700, color:'var(--tmu)', marginBottom:4 }}>입금액</div>
+                    <div style={{ fontSize:19, fontWeight:800, color:'var(--td)', marginBottom:8 }}>{(guestReq.course.price || 0).toLocaleString()}원</div>
+                    <div style={{ fontSize:10, fontWeight:700, color:'var(--tmu)', marginBottom:4 }}>입금 계좌</div>
+                    <div style={{ fontSize:13, fontWeight:700, color:'var(--td)', lineHeight:1.7 }}>{DEPOSIT.bank} {DEPOSIT.account}<br/>예금주: {DEPOSIT.holder}</div>
+                  </div>
+                  <div style={{ fontSize:12, color:'var(--tm)', fontWeight:600, lineHeight:1.6, marginBottom:12, textAlign:'left' }}>
+                    · <b>입금하면 신청이 완료됩니다.</b><br/>· 입금자명은 신청한 이름 <b>{gName.trim()}</b> 으로 보내 주세요.<br/>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.
+                  </div>
+                  <button onClick={() => { navigator.clipboard?.writeText(DEPOSIT.account).catch(() => {}); alert(`계좌번호가 복사됐어요!\n${DEPOSIT.account}`) }}
+                    style={{ width:'100%', marginBottom:8, padding:'12px', background:'var(--acBg)', color:'var(--acTx)', border:'1px solid rgb(var(--ac-rgb) / 0.2)', borderRadius:12, fontSize:13, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
+                    계좌 복사
+                  </button>
+                </>) : (
                 <div style={{ fontSize:12, color:'var(--tm)', fontWeight:600, lineHeight:1.6, marginBottom:16 }}>
                   운영진이 확인하고 연락드릴게요.<br/>가입하면 다음부턴 <b style={{ color:'var(--ac)' }}>바로 예약</b>할 수 있어요 🐾
                 </div>
+                )}
                 <button onClick={()=>router.push('/signup')} style={{ width:'100%', padding:'13px', background:'var(--ac)', color:'#fff', border:'none', borderRadius:12, fontSize:13.5, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
                   회원가입하고 바로 예약하기
                 </button>
