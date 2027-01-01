@@ -6,8 +6,8 @@
 .cardNext { left: 242px; }
 .card:hover { transform: translateY(-2px); }
 .card:active { transform: scale(0.96); }
-/* 휴대폰 = 왼쪽 수업 아이콘 줄 바로 밑(castle.module.css 의 .classRail — top 198 · 아이콘 한 칸 62px 와 같이 움직인다). 아래 수업 카드와 닿지 않게 네모로 */
-@media (max-width: 760px) { .card { left: 8px; bottom: auto; top: calc(198px + var(--rail-n, 0) * 62px + 2px); width: 68px; aspect-ratio: 1 / 1; border-radius: 15px; }
+/* 휴대폰 = 왼쪽 수업 아이콘 줄 바로 밑(castle.module.css 의 .classRail — top 216 · 아이콘 한 칸 62px 와 같이 움직인다). 아래 수업 카드와 닿지 않게 네모로 */
+@media (max-width: 760px) { .card { left: 8px; bottom: auto; top: calc(216px + var(--rail-n, 0) * 62px + 2px); width: 68px; aspect-ratio: 1 / 1; border-radius: 15px; }
   .cardNext { left: 84px; }
   .label { font-size: 10px; bottom: 5px; } }
 .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
