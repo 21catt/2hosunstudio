@@ -53,13 +53,13 @@ function Sheet({ onClose, photos: all, label, events }) {
       <div className={s.stage} onClick={e => e.stopPropagation()}>
         {events?.length > 1 && (
           <div className={s.tabs}>
-            {events.map((e, i) => <button key={e.key} type="button" aria-pressed={i === ev} onClick={() => pick(i)}>{e.title}</button>)}
+            {events.map((e, i) => <button key={e.key} type="button" aria-pressed={i === ev} onClick={() => pick(i)}>{e.tab || e.title}</button>)}
           </div>
         )}
         {info && (
           <div className={s.caption}>
             <b>{info.title}</b><span>{info.when}</span>
-            <p>{info.text}</p>
+            {info.text && <p>{info.text}</p>}
           </div>
         )}
         <div className={`${s.rail} ${info ? s.railInfo : ''}`} ref={rail} onScroll={onScroll}>
@@ -71,7 +71,7 @@ function Sheet({ onClose, photos: all, label, events }) {
         </div>
         <div className={s.foot}>
           <button type="button" className={s.arrow} aria-label="이전" disabled={at === 0} onClick={() => go(-1)}>‹</button>
-          <span className={s.count}>{info ? info.title : label} {at + 1} / {total}</span>
+          <span className={s.count}>{info ? (info.tab || info.title) : label} {at + 1} / {total}</span>
           <button type="button" className={s.arrow} aria-label="다음" disabled={at >= total - 1} onClick={() => go(1)}>›</button>
           <button type="button" ref={closeRef} className={s.close} onClick={onClose}>닫기</button>
         </div>
