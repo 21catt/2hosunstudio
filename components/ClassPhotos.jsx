@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CLASS_PHOTOS } from '../lib/classPhotos'
-import { EVENT_PHOTOS } from '../lib/eventPhotos'
+import { EVENT_PHOTOS, EVENT_INFO } from '../lib/eventPhotos'
 import s from './teacherIntro.module.css'
 
 // 행사 사진이 있으면 넓은 화면의 카드 줄을 한 칸 올려 그 밑에 행사 사진 자리를 낸다(강사진 소개·수업 사진 카드에 같은 값을 준다)
@@ -14,10 +14,10 @@ export default function ClassPhotos({ railCount = 0 }) {
   return <PhotoCard photos={CLASS_PHOTOS} label="수업 사진" place={`${s.cardNext} ${HAS_EVENT_PHOTOS ? s.lifted : ''}`} railCount={railCount} />
 }
 export function EventPhotos({ railCount = 0 }) {
-  return <PhotoCard photos={EVENT_PHOTOS} label="행사 사진" place={s.cardBelow} railCount={railCount} />
+  return <PhotoCard photos={EVENT_PHOTOS} label="행사 사진" place={s.cardBelow} railCount={railCount} info={EVENT_INFO} />
 }
 
-function PhotoCard({ photos, label, place, railCount }) {
+function PhotoCard({ photos, label, place, railCount, info }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   if (!photos.length) return null
@@ -26,11 +26,11 @@ function PhotoCard({ photos, label, place, railCount }) {
       <img src={photos[0].src} alt="" draggable={false} style={{ objectPosition: '50% 40%' }} />
       <span className={s.label}>{label}</span>
     </button>
-    {open && createPortal(<Sheet onClose={close} photos={photos} label={label} />, document.body)}
+    {open && createPortal(<Sheet onClose={close} photos={photos} label={label} info={info} />, document.body)}
   </>)
 }
 
-function Sheet({ onClose, photos, label }) {
+function Sheet({ onClose, photos, label, info }) {
   const rail = useRef(null), closeRef = useRef(null)
   const [at, setAt] = useState(0)
   const total = photos.length
@@ -46,7 +46,13 @@ function Sheet({ onClose, photos, label }) {
   return (
     <div className={s.back} role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
       <div className={s.stage} onClick={e => e.stopPropagation()}>
-        <div className={s.rail} ref={rail} onScroll={onScroll}>
+        {info && (
+          <div className={s.caption}>
+            <b>{info.title}</b><span>{info.when}</span>
+            <p>{info.text}</p>
+          </div>
+        )}
+        <div className={`${s.rail} ${info ? s.railInfo : ''}`} ref={rail} onScroll={onScroll}>
           {photos.map((p, i) => (
             <figure key={p.src} className={s.slide}>
               <div className={s.work} style={{ aspectRatio: `${p.w} / ${p.h}` }}><img src={p.src} alt={`${label} ${i + 1}`} loading={i < 2 ? undefined : 'lazy'} draggable={false} /></div>
