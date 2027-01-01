@@ -905,7 +905,7 @@ export default function CalendarPage() {
             </div>
             <div style={{ fontSize:11, color:'var(--tmu)', lineHeight:1.7, marginBottom:14 }}>
               {depositModal.oneday && <>· <strong>입금하면 신청이 완료됩니다.</strong><br/></>}
-              · 입금자명: <strong>{profileName}</strong> 으로 입금해 주세요.<br/>
+              · 수업을 신청하신 분의 성함(<strong>{profileName}</strong>)과 입금자명이 같아야 합니다.<br/>
               {depositModal.oneday && <>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br/></>}
               · 24시간 내 입금하지 않으면 자동으로 취소됩니다.
             </div>
@@ -1305,7 +1305,8 @@ export default function CalendarPage() {
                       {onedayInfoOpen && (
                         <div style={{ marginTop: 6 }}>
                           <b>원데이 수업은 신청 후 입금하면 신청이 완료됩니다.</b><br />
-                          신청하면 계좌번호와 입금액을 바로 보여 드려요. <b>입금자명</b>을 넣어 보내주세요.<br />
+                          신청하면 계좌번호와 입금액을 바로 보여 드려요.<br />
+                          <b>수업을 신청하신 분의 성함과 입금자명이 같아야 합니다.</b><br />
                           <b>{DEPOSIT.bank} {DEPOSIT.account}</b> · 예금주 {DEPOSIT.holder}<br />
                           입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br />
                           <span className={bk.muted}>24시간 내 미입금 시 자동 취소돼요.</span>
@@ -1439,7 +1440,7 @@ export default function CalendarPage() {
                     <div style={{ fontSize:13, fontWeight:700, color:'var(--td)', lineHeight:1.7 }}>{DEPOSIT.bank} {DEPOSIT.account}<br/>예금주: {DEPOSIT.holder}</div>
                   </div>
                   <div style={{ fontSize:12, color:'var(--tm)', fontWeight:600, lineHeight:1.6, marginBottom:12, textAlign:'left' }}>
-                    · <b>입금하면 신청이 완료됩니다.</b><br/>· 입금자명은 신청한 이름 <b>{gName.trim()}</b> 으로 보내 주세요.<br/>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.
+                    · <b>입금하면 신청이 완료됩니다.</b><br/>· 수업을 신청하신 분의 성함(<b>{gName.trim()}</b>)과 입금자명이 같아야 합니다.<br/>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.
                   </div>
                   <button onClick={() => { navigator.clipboard?.writeText(DEPOSIT.account).catch(() => {}); alert(`계좌번호가 복사됐어요!\n${DEPOSIT.account}`) }}
                     style={{ width:'100%', marginBottom:8, padding:'12px', background:'var(--acBg)', color:'var(--acTx)', border:'1px solid rgb(var(--ac-rgb) / 0.2)', borderRadius:12, fontSize:13, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
