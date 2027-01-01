@@ -140,9 +140,10 @@
 /* 왼쪽 — 날짜 줄 아래에서 조금 내려온 자리(위쪽과 세로 가운데 사이, 화면 높이 따라). 빈 곳은 장면을 그대로 누르게 한다 */
 .classRail { position: absolute; left: 28px; top: max(200px, calc(50% - 230px)); z-index: 4; display: flex; flex-direction: column; gap: 16px; pointer-events: none; }
 .classItem { position: relative; pointer-events: auto; }
-.classHead, .weekCue { display: none; }
-@keyframes cueBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
-@media (prefers-reduced-motion: reduce) { .cueOn i { animation: none !important; } }
+.cueArrow { display: none; }
+@keyframes cueX { 0%, 100% { transform: translateX(6px); } 50% { transform: translateX(0); } }
+@keyframes cueY { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .cueArrow { animation: none !important; } }
 .classIco { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 54px; -webkit-tap-highlight-color: transparent; }
 .classTile { width: 54px; height: 54px; border-radius: 30%; display: grid; place-items: center;
   background: linear-gradient(160deg, rgba(255,255,255,0.9), color-mix(in srgb, var(--tint) 70%, transparent));
@@ -219,14 +220,12 @@
   .classesChevron { transform: rotate(-90deg); }
   .foldBtn svg { transform: rotate(-90deg); }
   .classRail { left: 10px; top: 216px; gap: 9px; }   /* 위에 붙인다 — 바로 밑에 강사진 소개 카드(teacherIntro.module.css)가 온다 */
-  /* 휴대폰 수업 아이콘 = 48px + 「수업 신청하기 ↓」(작아서 장식처럼 보인다 · 수업까지 길이 안 이어진다는 피드백 2027-01-01). 한 칸 71px · 이름표 20px — teacherIntro.module.css 와 같이 움직인다 */
-  .classHead { display: flex; align-items: center; gap: 4px; height: 11px; font-size: 11.5px; font-weight: 800; line-height: 11px; white-space: nowrap; opacity: 0.82; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
-  .night .classHead { text-shadow: none; }
-  /* 날짜 줄 이름표 — 줄 높이를 늘리지 않게 위 모서리에 걸친다(가운데 = 제목 글자와 오른쪽 단추 사이 빈 곳) */
-  .weekCue { display: flex; align-items: center; gap: 4px; position: absolute; left: 50%; transform: translateX(-50%); top: -10px; padding: 4px 10px; border-radius: 999px; background: #2b2433; color: #fff;
-    font-size: 10.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 8px rgba(43,36,51,0.25); pointer-events: none; }
-  .classHead i, .weekCue i { display: inline-block; font-style: normal; }
-  .cueOn i { animation: cueBob 2.2s ease-in-out infinite; }
+  /* 휴대폰 수업 아이콘 = 48px(작아서 장식처럼 보인다 · 수업까지 길이 안 이어진다는 피드백 2027-01-01). 한 칸 71px — teacherIntro.module.css 와 같이 움직인다 */
+  /* 누를 곳 화살표 — 붉은색 + 흰 띠, 글씨 없이 떠 있다. 아이콘 줄 = 맨 위 아이콘 오른쪽에서 옆으로 · 날짜 줄 = 아래에서 위로 */
+  .cueArrow { display: block; position: absolute; z-index: 6; line-height: 0; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(120,30,20,0.28)); }
+  .cueSide { left: 56px; top: 2px; animation: cueX 1.8s ease-in-out infinite; }
+  .cueUp { left: 50%; margin-left: -22px; bottom: -46px; animation: cueY 1.8s ease-in-out infinite; }
+  .cueUp svg { transform: rotate(90deg); }
   .classIco, .classTile { width: 48px; }
   .classTile { height: 48px; }
   .classLabel { font-size: 11px; }
@@ -238,6 +237,7 @@
   .classIco, .classTile { width: 44px; }
   .classTile { height: 44px; }
   .classLabel { font-size: 10.5px; }
+  .cueSide { left: 52px; top: 0; }
 }
 /* 한 파일 장면(시트러스 젤리 등)을 배경으로 — 잡기·늘리기는 그 안에서 그대로 */
 .sceneFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; }

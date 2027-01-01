@@ -53,7 +53,17 @@ const CLASS_MENU = [
   { key: 'sewing', label: '재봉틀', title: '재봉틀 수업', tint: '#f5e1d4', ring: '#d9a98a', match: c => c.category === 'etc' || /재봉/.test(c.name), sub: { '재봉틀': '박음질부터 소품까지' } },
   { key: 'oneday', label: '원데이', title: '원데이 수업', tint: '#fdecc4', ring: '#f2c55c', match: c => c.category === 'oneday', sub: { '원데이': '하루에 한 작품' } },
 ]
-const CUE_KEY = '2hs_castle_cue_done' // 누를 곳 화살표를 멈춘 기기
+const CUE_KEY = '2hs_castle_cue_done' // 누를 곳 화살표를 치운 기기
+// 왼쪽을 가리키는 둥근 젤리 화살표(붉은색 + 흰 띠 + 윤기) — 위를 가리키는 쪽은 CSS 로 돌린다
+const CUE_PATH = 'M21 12 L9 24 L21 36 M10 24 H38'
+const CUE_ARROW = (
+  <svg viewBox="0 0 48 48" width="44" height="44" fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d={CUE_PATH} stroke="#fff" strokeWidth="18" />
+    <path d={CUE_PATH} stroke="#e8453c" strokeWidth="11" />
+    <path d="M20 11.5 L9.5 22" stroke="#fff" strokeOpacity="0.6" strokeWidth="2.6" />
+    <path d="M23 21.6 H36" stroke="#fff" strokeOpacity="0.45" strokeWidth="2.4" />
+  </svg>
+)
 const COURSES_KEY = '2hs_castle_courses' // 지난번 수업 목록(이 기기) — 아이콘 줄을 바로 띄우는 데만 쓴다
 const rankIn = (order, name) => { const i = (order || []).findIndex(o => name.startsWith(o)); return i < 0 ? 99 : i }
 const subOf = (m, name) => { const k = Object.keys(m.sub || {}).find(o => name.startsWith(o)); return k ? m.sub[k] : '' }
@@ -235,7 +245,7 @@ export default function CastlePage() {
   const newcomer = devFirst() || isNewcomer(user, seatCtx)   // 가입은 했지만 아직 신청한 적 없는 사람
   // 수업 패널 — 장면을 가리지 않게 기본은 접힘, 펼친 상태는 기억한다
   const [classPick, setClassPick] = useState(null) // 펼친 수업 분류(아이콘)
-  // 처음 온 사람에게 누를 곳을 알려 주는 화살표 — 수업 아이콘이나 날짜를 한 번 누르면 이 기기에서는 멈춘다(글씨는 남는다)
+  // 처음 온 사람에게 누를 곳을 알려 주는 붉은 화살표(휴대폰) — 수업 아이콘이나 날짜를 한 번 누르면 이 기기에서는 사라진다
   const [cue, setCue] = useState(false)
   useEffect(() => { try { if (!localStorage.getItem(CUE_KEY)) setCue(true) } catch {} }, [])
   const cueDone = () => { if (!cue) return; setCue(false); try { localStorage.setItem(CUE_KEY, '1') } catch {} }
@@ -406,7 +416,7 @@ export default function CastlePage() {
 
       {/* 위 — 이번 주 일정 */}
       <section className={`${s.week} ${s.glass}`} aria-label="이번 주 일정">
-        <span className={`${s.weekCue} ${cue ? s.cueOn : ''}`} aria-hidden="true">수업 일정 보기 <i>↓</i></span>
+        {cue && <span className={`${s.cueArrow} ${s.cueUp}`} aria-hidden="true">{CUE_ARROW}</span>}
         <div className={s.weekHead}><span>이번 주 일정</span><a href="/student/calendar">달력 전체 보기 →</a></div>
         <div className={s.days}>
           {week.map(d => (
@@ -425,7 +435,7 @@ export default function CastlePage() {
       {/* 왼쪽 — 수업 아이콘(분류) · 누르면 옆에 그 분류의 수업 목록 */}
       {!booking && classMenu.length > 0 && (
         <nav className={s.classRail} aria-label="수업" data-class-rail>
-          <span className={`${s.classHead} ${cue ? s.cueOn : ''}`} aria-hidden="true">수업 신청하기 <i>↓</i></span>
+          {cue && <span className={`${s.cueArrow} ${s.cueSide}`} aria-hidden="true">{CUE_ARROW}</span>}
           {classMenu.map((m, i) => {
             const open = classPick === m.key
             const tile = (<>
