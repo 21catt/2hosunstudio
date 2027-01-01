@@ -7,14 +7,14 @@ import { createPortal } from 'react-dom'
 import { TEACHERS } from '../lib/teachers'
 import s from './teacherIntro.module.css'
 
-export default function TeacherIntro({ onBook }) {
+export default function TeacherIntro({ onBook, railCount = 0 }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   if (!TEACHERS.length) return null
   return (<>
-    <button type="button" className={s.card} aria-label="강사진 소개 보기" onClick={() => setOpen(true)}>
+    <button type="button" className={s.card} style={{ '--rail-n': railCount }} aria-label="강사진 소개 보기" onClick={() => setOpen(true)}>
       <img src={TEACHERS[0].photo} alt="" draggable={false} />
-      <span className={s.label}>강사진 소개</span>
+      <span className={s.label}>강사진<span className={s.more}> 소개</span></span>
     </button>
     {open && createPortal(<Sheet onClose={close} onBook={onBook} />, document.body)}
   </>)

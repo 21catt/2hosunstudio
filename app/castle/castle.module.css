@@ -215,7 +215,7 @@
   .classesBtn:hover { transform: translateX(-50%); }
   .classesChevron { transform: rotate(-90deg); }
   .foldBtn svg { transform: rotate(-90deg); }
-  .classRail { left: 10px; top: max(186px, calc(50% - 170px)); gap: 13px; }
+  .classRail { left: 10px; top: 186px; gap: 13px; }   /* 위에 붙인다 — 바로 밑에 강사진 소개 카드(teacherIntro.module.css)가 온다 */
   .classIco, .classTile { width: 38px; }
   .classTile { height: 38px; }
   .classLabel { font-size: 9.5px; }

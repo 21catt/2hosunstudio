@@ -645,7 +645,7 @@ export default function CastlePage() {
 
       {/* 2026년 마지막 수업 영상 — 새해 인사를 닫은 뒤에(1월 14일까지) */}
       {!booking && !sceneOpen && <LastClassVideo />}
-      {!booking && !sceneOpen && <TeacherIntro onBook={() => openBooking()} />}
+      {!booking && !sceneOpen && <TeacherIntro onBook={() => openBooking()} railCount={classMenu.length} />}
 
       {/* 아래 — 기타 기능 */}
       <nav className={`${s.dock} ${s.glass}`} aria-label="기타 기능">
