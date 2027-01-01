@@ -4,9 +4,9 @@
   animation: in 0.35s cubic-bezier(.3,1.4,.5,1); font-family: inherit; }
 .card:hover { transform: translateY(-2px); }
 .card:active { transform: scale(0.96); }
-/* 휴대폰 = 왼쪽 수업 아이콘 줄 바로 밑(castle.module.css 의 .classRail — top 186 · 아이콘 한 칸 64px 와 같이 움직인다). 아래 수업 카드와 닿지 않게 작게 */
-@media (max-width: 760px) { .card { left: 8px; bottom: auto; top: calc(186px + var(--rail-n, 0) * 64px + 2px); width: 52px; border-radius: 13px; }
-  .label { font-size: 9.5px; bottom: 5px; } .more { display: none; } }
+/* 휴대폰 = 왼쪽 수업 아이콘 줄 바로 밑(castle.module.css 의 .classRail — top 198 · 아이콘 한 칸 62px 와 같이 움직인다). 아래 수업 카드와 닿지 않게 네모로 */
+@media (max-width: 760px) { .card { left: 8px; bottom: auto; top: calc(198px + var(--rail-n, 0) * 62px + 2px); width: 68px; aspect-ratio: 1 / 1; border-radius: 15px; }
+  .label { font-size: 10px; bottom: 5px; } }
 .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .card::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(20,16,26,0.78)); }
 .label { position: absolute; z-index: 1; left: 0; right: 0; bottom: 9px; color: #fff; font: 700 13.5px/1.3 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif; text-align: center; letter-spacing: -0.3px; }
