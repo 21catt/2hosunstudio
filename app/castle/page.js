@@ -53,6 +53,7 @@ const CLASS_MENU = [
   { key: 'sewing', label: '재봉틀', title: '재봉틀 수업', tint: '#f5e1d4', ring: '#d9a98a', match: c => c.category === 'etc' || /재봉/.test(c.name), sub: { '재봉틀': '박음질부터 소품까지' } },
   { key: 'oneday', label: '원데이', title: '원데이 수업', tint: '#fdecc4', ring: '#f2c55c', match: c => c.category === 'oneday', sub: { '원데이': '하루에 한 작품' } },
 ]
+const CUE_KEY = '2hs_castle_cue_done' // 누를 곳 화살표를 멈춘 기기
 const COURSES_KEY = '2hs_castle_courses' // 지난번 수업 목록(이 기기) — 아이콘 줄을 바로 띄우는 데만 쓴다
 const rankIn = (order, name) => { const i = (order || []).findIndex(o => name.startsWith(o)); return i < 0 ? 99 : i }
 const subOf = (m, name) => { const k = Object.keys(m.sub || {}).find(o => name.startsWith(o)); return k ? m.sub[k] : '' }
@@ -234,6 +235,10 @@ export default function CastlePage() {
   const newcomer = devFirst() || isNewcomer(user, seatCtx)   // 가입은 했지만 아직 신청한 적 없는 사람
   // 수업 패널 — 장면을 가리지 않게 기본은 접힘, 펼친 상태는 기억한다
   const [classPick, setClassPick] = useState(null) // 펼친 수업 분류(아이콘)
+  // 처음 온 사람에게 누를 곳을 알려 주는 화살표 — 수업 아이콘이나 날짜를 한 번 누르면 이 기기에서는 멈춘다(글씨는 남는다)
+  const [cue, setCue] = useState(false)
+  useEffect(() => { try { if (!localStorage.getItem(CUE_KEY)) setCue(true) } catch {} }, [])
+  const cueDone = () => { if (!cue) return; setCue(false); try { localStorage.setItem(CUE_KEY, '1') } catch {} }
   const [coursePick, setCoursePick] = useState(null) // 그 안에서 누른 수업 — 신청·내용·둘러보기를 펼친다
   useEffect(() => {
     if (!classPick) return
@@ -401,10 +406,11 @@ export default function CastlePage() {
 
       {/* 위 — 이번 주 일정 */}
       <section className={`${s.week} ${s.glass}`} aria-label="이번 주 일정">
+        <span className={`${s.weekCue} ${cue ? s.cueOn : ''}`} aria-hidden="true">수업 일정 보기 <i>↓</i></span>
         <div className={s.weekHead}><span>이번 주 일정</span><a href="/student/calendar">달력 전체 보기 →</a></div>
         <div className={s.days}>
           {week.map(d => (
-            <button key={d.key} data-tap="key" onClick={() => openBooking(d.key)} aria-label={`${d.num}일 예약하기${d.seatText ? ` · ${d.full ? '마감' : `${d.seatText} 남음`}` : ''}`} className={`${s.day} ${d.today ? s.today : ''}`}>
+            <button key={d.key} data-tap="key" onClick={() => { cueDone(); openBooking(d.key) }} aria-label={`${d.num}일 예약하기${d.seatText ? ` · ${d.full ? '마감' : `${d.seatText} 남음`}` : ''}`} className={`${s.day} ${d.today ? s.today : ''}`}>
               <span className={s.dayDow}>{d.today ? '오늘' : d.dow}</span>
               <span className={s.dayNum}>{d.num}</span>
               <span className={s.daySeat}>
@@ -419,7 +425,7 @@ export default function CastlePage() {
       {/* 왼쪽 — 수업 아이콘(분류) · 누르면 옆에 그 분류의 수업 목록 */}
       {!booking && classMenu.length > 0 && (
         <nav className={s.classRail} aria-label="수업" data-class-rail>
-          <span className={s.classHead} aria-hidden="true">수업</span>
+          <span className={`${s.classHead} ${cue ? s.cueOn : ''}`} aria-hidden="true">수업 신청하기 <i>↓</i></span>
           {classMenu.map((m, i) => {
             const open = classPick === m.key
             const tile = (<>
@@ -429,7 +435,7 @@ export default function CastlePage() {
             return (
               <div key={m.key} className={s.classItem}>
                 <button className={s.classIco} aria-expanded={open} aria-label={m.title} data-tap-pitch={SCALE[i % SCALE.length]} data-tap-close={open ? '1' : undefined}
-                  onClick={() => { setClassPick(open ? null : m.key); setCoursePick(null) }}>{tile}</button>
+                  onClick={() => { cueDone(); setClassPick(open ? null : m.key); setCoursePick(null) }}>{tile}</button>
                 {open && (
                   <div className={`${s.classPop} ${s.glass}`} role="group" aria-label={m.title}>
                     <div className={s.classPopHead}><span className={s.catDot} style={{ background: m.ring }} />{m.title}<small>{m.names.length}개</small></div>
