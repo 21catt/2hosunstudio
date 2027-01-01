@@ -1,12 +1,17 @@
-/* 메인의 카드 — 왼쪽 아래 빈 자리(2027-01-01 사용자 지시). 넓은 화면 = 왼쪽 수업 아이콘 줄(left 28·폭 54) 오른편·놀이 안내 글 위 · 휴대폰 = 아래 카드(다음 수업·첫 수업 띠) 위 */
-.card { position: absolute; left: 100px; bottom: 126px; width: 132px; z-index: 3; aspect-ratio: 3 / 4; padding: 0; border: 2px solid #fff; border-radius: 18px; overflow: hidden; cursor: pointer;
+/* 메인의 카드 — 왼쪽 수업 아이콘 줄 바로 밑에 작은 네모 셋(2027-01-01 사용자 지시 — 웹도 휴대폰처럼, 크기를 줄여서).
+   넓은 화면 = castle.module.css 의 .classRail(left 28 · top max(200px, 50% - 230px) · 아이콘 한 칸 84px)과 같이 움직인다 */
+.card { position: absolute; left: 28px; top: calc(max(200px, 50% - 230px) + var(--rail-n, 0) * 84px - 2px); width: 84px; z-index: 3; aspect-ratio: 1 / 1; padding: 0; border: 2px solid #fff; border-radius: 16px; overflow: hidden; cursor: pointer;
   background: #f3f2ec; box-shadow: 0 10px 24px -8px rgba(43,36,51,0.5); -webkit-tap-highlight-color: transparent; transition: transform 0.2s;
   animation: in 0.35s cubic-bezier(.3,1.4,.5,1); font-family: inherit; }
 /* 바로 오른쪽 카드(수업 사진 — components/ClassPhotos) */
-.cardNext { left: 242px; }
-/* 강사진 소개 바로 밑 카드(행사 사진) — 있을 때만 위 두 카드를 한 칸 올린다(.lifted) */
-.cardBelow { left: 100px; }
-.lifted { bottom: 312px; }
+.cardNext { left: 120px; }
+/* 세 번째 카드(행사 사진) */
+.cardBelow { left: 212px; }
+/* 키가 작은 창 = 아이콘 줄 밑이 놀이 안내 글에 닿는다 → 아이콘 줄 오른편·안내 글 위에 한 줄 */
+@media (min-width: 761px) and (max-height: 830px) {
+  .card { top: auto; bottom: 126px; left: 100px; }
+  .cardNext { left: 192px; }
+  .cardBelow { left: 284px; } }
 .card:hover { transform: translateY(-2px); }
 .card:active { transform: scale(0.96); }
 /* 휴대폰 = 왼쪽 수업 아이콘 줄 바로 밑(castle.module.css 의 .classRail — top 216 · 아이콘 한 칸 62px 와 같이 움직인다). 아래 수업 카드와 닿지 않게 네모로 */
@@ -14,7 +19,6 @@
   /* 휴대폰 = 강사진 소개 밑 줄에 수업 사진 · 행사 사진(세로로 셋은 아래 메뉴에 닿는다) */
   .cardNext { left: 8px; top: calc(216px + var(--rail-n, 0) * 62px + 78px); }
   .cardBelow { left: 84px; top: calc(216px + var(--rail-n, 0) * 62px + 78px); }
-  .lifted { bottom: auto; }
   .label { font-size: 10px; bottom: 5px; } }
 /* 키가 작은 휴대폰 = 밑 줄이 아래 메뉴에 닿는다 → 옆으로 한 줄 */
 @media (max-width: 760px) and (max-height: 750px) {
@@ -22,7 +26,7 @@
   .cardBelow { left: 160px; top: calc(216px + var(--rail-n, 0) * 62px + 2px); } }
 .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .card::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(20,16,26,0.78)); }
-.label { position: absolute; z-index: 1; left: 0; right: 0; bottom: 9px; color: #fff; font: 700 13.5px/1.3 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif; text-align: center; letter-spacing: -0.3px; }
+.label { position: absolute; z-index: 1; left: 0; right: 0; bottom: 7px; color: #fff; font: 700 11.5px/1.3 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif; text-align: center; letter-spacing: -0.3px; }
 
 .back { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 12px 0; background: rgba(18,22,28,0.74);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: fade 0.2s; font-family: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', sans-serif; }

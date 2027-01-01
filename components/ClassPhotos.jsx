@@ -11,7 +11,7 @@ import s from './teacherIntro.module.css'
 export const HAS_EVENT_PHOTOS = EVENTS.some(e => e.photos.length > 0)
 
 export default function ClassPhotos({ railCount = 0 }) {
-  return <PhotoCard photos={CLASS_PHOTOS} label="수업 사진" place={`${s.cardNext} ${HAS_EVENT_PHOTOS ? s.lifted : ''}`} railCount={railCount} />
+  return <PhotoCard photos={CLASS_PHOTOS} label="수업 사진" place={s.cardNext} railCount={railCount} />
 }
 export function EventPhotos({ railCount = 0 }) {
   return <PhotoCard photos={EVENTS[0]?.photos || []} label="행사 사진" place={s.cardBelow} railCount={railCount} events={EVENTS} />
