@@ -904,9 +904,9 @@ export default function CalendarPage() {
               </div>
             </div>
             <div style={{ fontSize:11, color:'var(--tmu)', lineHeight:1.7, marginBottom:14 }}>
-              {depositModal.oneday && <>· <strong>입금하면 신청이 완료됩니다.</strong><br/></>}
-              · 수업을 신청하신 분의 성함(<strong>{profileName}</strong>)과 입금자명이 같아야 합니다.<br/>
-              {depositModal.oneday && <>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br/></>}
+              {depositModal.oneday && <>· <strong>입금해 주시면 신청이 완료돼요.</strong><br/></>}
+              · 수업을 신청하신 분 성함(<strong>{profileName}</strong>)과 같은 이름으로 입금해 주세요.<br/>
+              {depositModal.oneday && <>· 입금이 완료되면 관리자가 확인 메시지를 보내드릴게요.<br/></>}
               · 24시간 내 입금하지 않으면 자동으로 취소됩니다.
             </div>
             <div style={{ display:'flex', gap:8 }}>
@@ -1304,12 +1304,12 @@ export default function CalendarPage() {
                       </div>
                       {onedayInfoOpen && (
                         <div style={{ marginTop: 6 }}>
-                          <b>원데이 수업은 신청 후 입금하면 신청이 완료됩니다.</b><br />
+                          <b>원데이 수업은 신청 후 입금해 주시면 신청이 완료돼요.</b><br />
                           신청하면 계좌번호와 입금액을 바로 보여 드려요.<br />
-                          <b>수업을 신청하신 분의 성함과 입금자명이 같아야 합니다.</b><br />
+                          <b>수업을 신청하신 분 성함과 같은 이름으로 입금해 주세요.</b><br />
                           <b>{DEPOSIT.bank} {DEPOSIT.account}</b> · 예금주 {DEPOSIT.holder}<br />
-                          입금이 완료되면 관리자가 확인 메시지를 보내드립니다.<br />
-                          <span className={bk.muted}>24시간 내 미입금 시 자동 취소돼요.</span>
+                          입금이 완료되면 관리자가 확인 메시지를 보내드릴게요.<br />
+                          <span className={bk.muted}>24시간 안에 입금이 없으면 신청이 자동으로 취소되니 잊지 말아 주세요.</span>
                         </div>
                       )}
                     </div>
@@ -1411,7 +1411,7 @@ export default function CalendarPage() {
             {!gSent ? (
               <>
                 <div style={{ fontSize:15.5, fontWeight:900, color:'var(--td)', marginBottom:4 }}>{guestReq.course.category === 'oneday' ? '원데이 신청' : '수업 신청'}</div>
-                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>가입 없이 이름과 연락처로 신청돼요. 운영진이 확인하고 이 번호로 연락드려요.{guestReq.course.category === 'oneday' ? ' 원데이 수업은 신청 후 입금하면 신청이 완료됩니다.' : ''}</div>
+                <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginBottom:14 }}>가입 없이 이름과 연락처로 신청돼요. 운영진이 확인하고 이 번호로 연락드려요.{guestReq.course.category === 'oneday' ? ' 원데이 수업은 신청 후 입금해 주시면 신청이 완료돼요.' : ''}</div>
                 <div style={{ background:'var(--acBg)', borderRadius:12, padding:'10px 12px', marginBottom:14 }}>
                   <div style={{ fontSize:13, fontWeight:800, color:'var(--acTx)' }}>{guestReq.course.name}</div>
                   <div style={{ fontSize:11.5, color:'var(--tm)', fontWeight:600, marginTop:2 }}>{guestReq.date} · {guestReq.schedule.start_time}~{guestReq.schedule.end_time}</div>
@@ -1440,7 +1440,7 @@ export default function CalendarPage() {
                     <div style={{ fontSize:13, fontWeight:700, color:'var(--td)', lineHeight:1.7 }}>{DEPOSIT.bank} {DEPOSIT.account}<br/>예금주: {DEPOSIT.holder}</div>
                   </div>
                   <div style={{ fontSize:12, color:'var(--tm)', fontWeight:600, lineHeight:1.6, marginBottom:12, textAlign:'left' }}>
-                    · <b>입금하면 신청이 완료됩니다.</b><br/>· 수업을 신청하신 분의 성함(<b>{gName.trim()}</b>)과 입금자명이 같아야 합니다.<br/>· 입금이 완료되면 관리자가 확인 메시지를 보내드립니다.
+                    · <b>입금해 주시면 신청이 완료돼요.</b><br/>· 수업을 신청하신 분 성함(<b>{gName.trim()}</b>)과 같은 이름으로 입금해 주세요.<br/>· 입금이 완료되면 관리자가 확인 메시지를 보내드릴게요.
                   </div>
                   <button onClick={() => { navigator.clipboard?.writeText(DEPOSIT.account).catch(() => {}); alert(`계좌번호가 복사됐어요!\n${DEPOSIT.account}`) }}
                     style={{ width:'100%', marginBottom:8, padding:'12px', background:'var(--acBg)', color:'var(--acTx)', border:'1px solid rgb(var(--ac-rgb) / 0.2)', borderRadius:12, fontSize:13, fontWeight:800, cursor:'pointer', fontFamily:'Nunito,sans-serif' }}>
