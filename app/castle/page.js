@@ -28,7 +28,7 @@ import FirstClassBand, { isNewcomer } from '../../components/castle/FirstClassBa
 import NoticePopup from '../../components/NoticePopup'
 import LastClassVideo from '../../components/LastClassVideo'
 import TeacherIntro from '../../components/TeacherIntro'
-import ClassPhotos from '../../components/ClassPhotos'
+import ClassPhotos, { EventPhotos } from '../../components/ClassPhotos'
 import { daySeatLabel, daySeats, firstOpening } from '../../lib/myClasses'
 import { devFirst, devLongTerm, useBookingData } from '../../lib/useBookingData'
 import { CASTLE_SCENES, DEFAULT_SCENE, getSavedScene, saveSceneLocal, sceneOf, sceneUnlocked, sceneSelectable, longTermStudent } from '../../lib/castleScenes'
@@ -648,6 +648,7 @@ export default function CastlePage() {
       {!booking && !sceneOpen && <LastClassVideo />}
       {!booking && !sceneOpen && <TeacherIntro onBook={() => openBooking()} railCount={classMenu.length} />}
       {!booking && !sceneOpen && <ClassPhotos railCount={classMenu.length} />}
+      {!booking && !sceneOpen && <EventPhotos railCount={classMenu.length} />}
 
       {/* 아래 — 기타 기능 */}
       <nav className={`${s.dock} ${s.glass}`} aria-label="기타 기능">

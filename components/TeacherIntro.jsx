@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TEACHERS } from '../lib/teachers'
+import { HAS_EVENT_PHOTOS } from './ClassPhotos'
 import s from './teacherIntro.module.css'
 
 export default function TeacherIntro({ onBook, railCount = 0 }) {
@@ -12,7 +13,7 @@ export default function TeacherIntro({ onBook, railCount = 0 }) {
   const close = useCallback(() => setOpen(false), [])
   if (!TEACHERS.length) return null
   return (<>
-    <button type="button" className={s.card} style={{ '--rail-n': railCount }} aria-label="강사진 소개 보기" onClick={() => setOpen(true)}>
+    <button type="button" className={`${s.card} ${HAS_EVENT_PHOTOS ? s.lifted : ''}`} style={{ '--rail-n': railCount }} aria-label="강사진 소개 보기" onClick={() => setOpen(true)}>
       <img src={TEACHERS[0].photo} alt="" draggable={false} />
       <span className={s.label}>강사진<span className={s.more}> 소개</span></span>
     </button>

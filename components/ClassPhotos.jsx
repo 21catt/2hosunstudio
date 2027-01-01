@@ -4,25 +4,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CLASS_PHOTOS } from '../lib/classPhotos'
+import { EVENT_PHOTOS } from '../lib/eventPhotos'
 import s from './teacherIntro.module.css'
 
+// 행사 사진이 있으면 넓은 화면의 카드 줄을 한 칸 올려 그 밑에 행사 사진 자리를 낸다(강사진 소개·수업 사진 카드에 같은 값을 준다)
+export const HAS_EVENT_PHOTOS = EVENT_PHOTOS.length > 0
+
 export default function ClassPhotos({ railCount = 0 }) {
+  return <PhotoCard photos={CLASS_PHOTOS} label="수업 사진" place={`${s.cardNext} ${HAS_EVENT_PHOTOS ? s.lifted : ''}`} railCount={railCount} />
+}
+export function EventPhotos({ railCount = 0 }) {
+  return <PhotoCard photos={EVENT_PHOTOS} label="행사 사진" place={s.cardBelow} railCount={railCount} />
+}
+
+function PhotoCard({ photos, label, place, railCount }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  if (!CLASS_PHOTOS.length) return null
+  if (!photos.length) return null
   return (<>
-    <button type="button" className={`${s.card} ${s.cardNext}`} style={{ '--rail-n': railCount }} aria-label="수업 사진 보기" onClick={() => setOpen(true)}>
-      <img src={CLASS_PHOTOS[0].src} alt="" draggable={false} style={{ objectPosition: '50% 40%' }} />
-      <span className={s.label}>수업 사진</span>
+    <button type="button" className={`${s.card} ${place}`} style={{ '--rail-n': railCount }} aria-label={`${label} 보기`} onClick={() => setOpen(true)}>
+      <img src={photos[0].src} alt="" draggable={false} style={{ objectPosition: '50% 40%' }} />
+      <span className={s.label}>{label}</span>
     </button>
-    {open && createPortal(<Sheet onClose={close} />, document.body)}
+    {open && createPortal(<Sheet onClose={close} photos={photos} label={label} />, document.body)}
   </>)
 }
 
-function Sheet({ onClose }) {
+function Sheet({ onClose, photos, label }) {
   const rail = useRef(null), closeRef = useRef(null)
   const [at, setAt] = useState(0)
-  const total = CLASS_PHOTOS.length
+  const total = photos.length
   const go = useCallback(d => { const r = rail.current; if (!r) return; const w = r.firstElementChild?.offsetWidth || 1; r.scrollBy({ left: d * (w + 14), behavior: 'smooth' }) }, [])
   useEffect(() => {
     const back = document.activeElement
@@ -33,18 +44,18 @@ function Sheet({ onClose }) {
   }, [onClose, go])
   const onScroll = () => { const r = rail.current; if (!r) return; const w = r.firstElementChild?.offsetWidth || 1; setAt(Math.min(total - 1, Math.round(r.scrollLeft / (w + 14)))) }
   return (
-    <div className={s.back} role="dialog" aria-modal="true" aria-label="수업 사진" onClick={onClose}>
+    <div className={s.back} role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
       <div className={s.stage} onClick={e => e.stopPropagation()}>
         <div className={s.rail} ref={rail} onScroll={onScroll}>
-          {CLASS_PHOTOS.map((p, i) => (
+          {photos.map((p, i) => (
             <figure key={p.src} className={s.slide}>
-              <div className={s.work} style={{ aspectRatio: `${p.w} / ${p.h}` }}><img src={p.src} alt={`수업 사진 ${i + 1}`} loading={i < 2 ? undefined : 'lazy'} draggable={false} /></div>
+              <div className={s.work} style={{ aspectRatio: `${p.w} / ${p.h}` }}><img src={p.src} alt={`${label} ${i + 1}`} loading={i < 2 ? undefined : 'lazy'} draggable={false} /></div>
             </figure>
           ))}
         </div>
         <div className={s.foot}>
           <button type="button" className={s.arrow} aria-label="이전" disabled={at === 0} onClick={() => go(-1)}>‹</button>
-          <span className={s.count}>수업 사진 {at + 1} / {total}</span>
+          <span className={s.count}>{label} {at + 1} / {total}</span>
           <button type="button" className={s.arrow} aria-label="다음" disabled={at >= total - 1} onClick={() => go(1)}>›</button>
           <button type="button" ref={closeRef} className={s.close} onClick={onClose}>닫기</button>
         </div>
