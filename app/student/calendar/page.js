@@ -3,6 +3,7 @@ import { getGuest, guestProfile, saveGuest } from '../../../lib/guest'
 import { useState, useEffect, useRef, useId, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../../../lib/supabase'
+import { guestStep } from '../../../lib/guestStepSend'
 import { useTodayWeather } from '../../../components/WeatherBar'
 import StudentNav from '../../../components/StudentNav'
 import { NavIcon } from '../../../components/NavIcons'
@@ -552,6 +553,7 @@ export default function CalendarPage() {
       if (isTooLateToBook(d, selSchedule.start_time)) { alert(bookingCutoffMessage(d, selSchedule.start_time)); return }
       { const g = getGuest(); setGName(g?.name || ''); setGPhone(g?.phone || '') } // 비회원으로 적어 둔 이름·연락처(lib/guest) — 다시 적지 않게
       setGSent(false)
+      guestStep('guest_request', selCourse?.name)
       setGuestReq({ course: selCourse, schedule: selSchedule, date: d })
       return
     }
@@ -1238,7 +1240,7 @@ export default function CalendarPage() {
                         const c = card.members[0]
                         return (
                           <button key={card.key} className={bk.course} aria-pressed={on}
-                            onClick={() => { if (!on) setSelCourse(preferredMember(card, bookings)); setSelSchedule(null) }}
+                            onClick={() => { if (!on) { const c = preferredMember(card, bookings); guestStep('cal_course', c?.name); setSelCourse(c) } setSelSchedule(null) }}
                             style={on ? { background: `linear-gradient(160deg, #fff, ${st.soft})`, outline: `2px solid ${st.ink}` } : null}>
                             <span className={bk.place} style={{ color: st.ink }}>{st.name}</span>
                             <span className={bk.courseName}>{card.name}</span>
@@ -1264,7 +1266,7 @@ export default function CalendarPage() {
                             const slotLock = slotLocked(lockedDates, lockedSlots, selDateStr, s.id)
                             const full = ((max && remain <= 0) || slotLock) && !booked
                             const on = selSchedule?.id === s.id
-                            const pick = () => { if (on) { setSelSchedule(null); return } if (sc.id !== selCourse.id) setSelCourse(sc); setSelSchedule(s) }
+                            const pick = () => { if (on) { setSelSchedule(null); return } if (sc.id !== selCourse.id) setSelCourse(sc); guestStep('cal_time', sc?.name); setSelSchedule(s) }
                             const hh = parseInt(s.start_time.slice(0, 2), 10)
                             const tod = hh < 12 ? '오전' : hh < 18 ? '오후' : '저녁'
                             const text = booked ? (booking?.attended === true ? '출석' : '예약됨')

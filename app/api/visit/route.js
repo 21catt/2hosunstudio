@@ -35,6 +35,9 @@ export async function DELETE(req) {
     if (!user) return NextResponse.json({ ok: false }, { status: 401 })
     const { error } = await supabaseAdmin.from('guest_visits').delete()
       .eq('visitor_id', body.id).gt('day', kstDay(Date.parse(user.created_at)))
+    // 지나간 길목(guest_steps)도 같은 규칙으로 — 표가 아직 없어도 방문 기록 지우기는 그대로 끝난다
+    await supabaseAdmin.from('guest_steps').delete()
+      .eq('visitor_id', body.id).gt('day', kstDay(Date.parse(user.created_at))).then(() => {}, () => {})
     return NextResponse.json({ ok: !error })
   } catch {
     return NextResponse.json({ ok: false })

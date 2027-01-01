@@ -3,6 +3,7 @@ import PaletteFab from '../components/PaletteFab'
 import GlassMintLayer from '../components/GlassMintLayer'
 import GlobalMusic from '../components/GlobalMusic'
 import VisitPing from '../components/VisitPing'
+import GuestSteps from '../components/GuestSteps'
 import { GUEST_THEME, THEME_WINDOWS } from '../lib/theme'
 
 export const viewport = {
@@ -48,6 +49,7 @@ if(!si&&(!f||today>=f)&&(!u||today<=u))document.documentElement.setAttribute('da
           <GlobalMusic />
           <PaletteFab />
           <VisitPing />
+          <GuestSteps />
         </div>
       </body>
     </html>

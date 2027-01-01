@@ -16,6 +16,7 @@ import GlassAdminHome from '../../components/GlassAdminHome'
 import { useSpaceTheme } from '../../lib/useFreshTheme'
 import SpaceBg from '../../components/SpaceBg'
 import VisitorStats from '../../components/VisitorStats'
+import GuestStepStats from '../../components/GuestStepStats'
 import { ensureUserRow } from '../../lib/ensureUserRow'
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토']
@@ -250,6 +251,7 @@ export default function AdminHomePage() {
 
         {/* 비가입 방문자 */}
         <VisitorStats />
+        <GuestStepStats />
 
         {/* 오늘 수업 목록 */}
         <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--td)', margin: '0 2px 9px' }}>오늘 수업</div>

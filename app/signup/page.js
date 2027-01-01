@@ -2,6 +2,7 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '../../lib/supabase'
+import { guestStep } from '../../lib/guestStepSend'
 import { notifyAllAdmins } from '../../lib/adminNotify'
 import { sendStaffAlert } from '../../lib/staffAlert'
 import ResidentSignup from '../../components/artistStudio/ResidentSignup'
@@ -97,6 +98,7 @@ function SignupInner() {
         body: `${name}님이 ${role === 'artist' ? '전시 참여 작가' : '수강생'}로 가입했어요.\n연락처: ${phone || '미기재'}${catNames ? `\n관심 수업: ${catNames}` : ''}`,
       })
     }
+    if (role === 'student') guestStep('signup_done', '수강생', { force: true }) // 비가입자로 둘러보다 가입을 끝냈다
     if (role==='student') router.push('/student')
     else if (role==='artist') router.push('/artist')
     else {
