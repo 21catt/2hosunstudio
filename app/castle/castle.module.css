@@ -140,6 +140,7 @@
 /* 왼쪽 — 날짜 줄 아래에서 조금 내려온 자리(위쪽과 세로 가운데 사이, 화면 높이 따라). 빈 곳은 장면을 그대로 누르게 한다 */
 .classRail { position: absolute; left: 28px; top: max(200px, calc(50% - 230px)); z-index: 4; display: flex; flex-direction: column; gap: 16px; pointer-events: none; }
 .classItem { position: relative; pointer-events: auto; }
+.classHead { display: none; }
 .classIco { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 54px; -webkit-tap-highlight-color: transparent; }
 .classTile { width: 54px; height: 54px; border-radius: 30%; display: grid; place-items: center;
   background: linear-gradient(160deg, rgba(255,255,255,0.9), color-mix(in srgb, var(--tint) 70%, transparent));
@@ -215,11 +216,22 @@
   .classesBtn:hover { transform: translateX(-50%); }
   .classesChevron { transform: rotate(-90deg); }
   .foldBtn svg { transform: rotate(-90deg); }
-  .classRail { left: 10px; top: 216px; gap: 11px; }   /* 위에 붙인다 — 바로 밑에 강사진 소개 카드(teacherIntro.module.css)가 온다 */
-  .classIco, .classTile { width: 38px; }
-  .classTile { height: 38px; }
-  .classLabel { font-size: 9.5px; }
+  .classRail { left: 10px; top: 216px; gap: 9px; }   /* 위에 붙인다 — 바로 밑에 강사진 소개 카드(teacherIntro.module.css)가 온다 */
+  /* 휴대폰 수업 아이콘 = 48px + 「수업」 제목(작아서 장식처럼 보인다는 피드백 2027-01-01). 한 칸 71px · 제목 20px — teacherIntro.module.css 와 같이 움직인다 */
+  .classHead { display: block; width: 48px; height: 11px; text-align: center; font-size: 12px; font-weight: 800; line-height: 11px; opacity: 0.78; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
+  .night .classHead { text-shadow: none; }
+  .classIco, .classTile { width: 48px; }
+  .classTile { height: 48px; }
+  .classLabel { font-size: 11px; }
   .classPop { left: calc(100% + 10px); width: min(230px, calc(100vw - 80px)); }
+}
+/* 키가 작은 휴대폰 = 수업 아이콘 44px(한 칸 66px) — 48px 는 아래 메뉴에 닿는다 */
+@media (max-width: 760px) and (max-height: 750px) {
+  .classRail { gap: 8px; }
+  .classIco, .classTile { width: 44px; }
+  .classTile { height: 44px; }
+  .classHead { width: 44px; }
+  .classLabel { font-size: 10.5px; }
 }
 /* 한 파일 장면(시트러스 젤리 등)을 배경으로 — 잡기·늘리기는 그 안에서 그대로 */
 .sceneFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: transparent; }

@@ -419,6 +419,7 @@ export default function CastlePage() {
       {/* 왼쪽 — 수업 아이콘(분류) · 누르면 옆에 그 분류의 수업 목록 */}
       {!booking && classMenu.length > 0 && (
         <nav className={s.classRail} aria-label="수업" data-class-rail>
+          <span className={s.classHead} aria-hidden="true">수업</span>
           {classMenu.map((m, i) => {
             const open = classPick === m.key
             const tile = (<>
@@ -433,7 +434,7 @@ export default function CastlePage() {
                   <div className={`${s.classPop} ${s.glass}`} role="group" aria-label={m.title}>
                     <div className={s.classPopHead}><span className={s.catDot} style={{ background: m.ring }} />{m.title}<small>{m.names.length}개</small></div>
                     {m.names.map(n => {
-                      const on = coursePick === n
+                      const on = coursePick === n || m.names.length === 1 // 수업이 하나뿐인 분류 = 누르자마자 신청 단추(한 번 덜 누른다)
                       return (
                         <div key={n} className={`${s.classPopCard} ${on ? s.classPopCardOn : ''}`} style={{ '--ring': m.ring }}>
                           <button type="button" className={s.classPopItem} aria-expanded={on} onClick={() => setCoursePick(on ? null : n)}>
