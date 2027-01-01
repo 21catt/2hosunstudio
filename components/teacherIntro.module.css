@@ -55,8 +55,8 @@
 .slide figcaption span { font-size: 11.5px; color: #7d9455; font-weight: 600; }
 .foot { display: flex; align-items: center; gap: 8px; }
 /* 사진 위 행사 소개(행사 사진) — 소개 글 높이만큼 사진을 줄여 글·단추가 화면 밖으로 밀리지 않게 */
-.railInfo { --w: min(440px, calc(100vw - 40px), calc((100dvh - 280px) * 0.86)); }
-.railInfo .work { max-height: calc(100dvh - 200px); }
+.railInfo { --w: min(440px, calc(100vw - 40px), calc((100dvh - 326px) * 0.86)); }
+.railInfo .work { max-height: calc(100dvh - 246px); }
 .caption { width: min(440px, calc(100vw - 40px)); color: #fff; text-align: center; line-height: 1.5; }
 .caption b { font-size: 16px; font-weight: 800; }
 .caption span { margin-left: 8px; font-size: 11.5px; font-weight: 700; opacity: 0.75; }

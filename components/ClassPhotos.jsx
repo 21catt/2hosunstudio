@@ -4,20 +4,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CLASS_PHOTOS } from '../lib/classPhotos'
-import { EVENT_PHOTOS, EVENT_INFO } from '../lib/eventPhotos'
+import { EVENTS } from '../lib/eventPhotos'
 import s from './teacherIntro.module.css'
 
 // 행사 사진이 있으면 넓은 화면의 카드 줄을 한 칸 올려 그 밑에 행사 사진 자리를 낸다(강사진 소개·수업 사진 카드에 같은 값을 준다)
-export const HAS_EVENT_PHOTOS = EVENT_PHOTOS.length > 0
+export const HAS_EVENT_PHOTOS = EVENTS.some(e => e.photos.length > 0)
 
 export default function ClassPhotos({ railCount = 0 }) {
   return <PhotoCard photos={CLASS_PHOTOS} label="수업 사진" place={`${s.cardNext} ${HAS_EVENT_PHOTOS ? s.lifted : ''}`} railCount={railCount} />
 }
 export function EventPhotos({ railCount = 0 }) {
-  return <PhotoCard photos={EVENT_PHOTOS} label="행사 사진" place={s.cardBelow} railCount={railCount} info={EVENT_INFO} />
+  return <PhotoCard photos={EVENTS[0]?.photos || []} label="행사 사진" place={s.cardBelow} railCount={railCount} events={EVENTS} />
 }
 
-function PhotoCard({ photos, label, place, railCount, info }) {
+function PhotoCard({ photos, label, place, railCount, events }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   if (!photos.length) return null
@@ -26,13 +26,18 @@ function PhotoCard({ photos, label, place, railCount, info }) {
       <img src={photos[0].src} alt="" draggable={false} style={{ objectPosition: '50% 40%' }} />
       <span className={s.label}>{label}</span>
     </button>
-    {open && createPortal(<Sheet onClose={close} photos={photos} label={label} info={info} />, document.body)}
+    {open && createPortal(<Sheet onClose={close} photos={photos} label={label} events={events} />, document.body)}
   </>)
 }
 
-function Sheet({ onClose, photos, label, info }) {
+// events 가 있으면(행사 사진) 위에 행사 이름 칩 + 소개 글, 고른 행사의 사진만 넘겨 본다
+function Sheet({ onClose, photos: all, label, events }) {
   const rail = useRef(null), closeRef = useRef(null)
   const [at, setAt] = useState(0)
+  const [ev, setEv] = useState(0)
+  const info = events?.[ev]
+  const photos = info ? info.photos : all
+  const pick = i => { setEv(i); setAt(0); if (rail.current) rail.current.scrollLeft = 0 }
   const total = photos.length
   const go = useCallback(d => { const r = rail.current; if (!r) return; const w = r.firstElementChild?.offsetWidth || 1; r.scrollBy({ left: d * (w + 14), behavior: 'smooth' }) }, [])
   useEffect(() => {
@@ -46,6 +51,11 @@ function Sheet({ onClose, photos, label, info }) {
   return (
     <div className={s.back} role="dialog" aria-modal="true" aria-label={label} onClick={onClose}>
       <div className={s.stage} onClick={e => e.stopPropagation()}>
+        {events?.length > 1 && (
+          <div className={s.tabs}>
+            {events.map((e, i) => <button key={e.key} type="button" aria-pressed={i === ev} onClick={() => pick(i)}>{e.title}</button>)}
+          </div>
+        )}
         {info && (
           <div className={s.caption}>
             <b>{info.title}</b><span>{info.when}</span>
@@ -61,7 +71,7 @@ function Sheet({ onClose, photos, label, info }) {
         </div>
         <div className={s.foot}>
           <button type="button" className={s.arrow} aria-label="이전" disabled={at === 0} onClick={() => go(-1)}>‹</button>
-          <span className={s.count}>{label} {at + 1} / {total}</span>
+          <span className={s.count}>{info ? info.title : label} {at + 1} / {total}</span>
           <button type="button" className={s.arrow} aria-label="다음" disabled={at >= total - 1} onClick={() => go(1)}>›</button>
           <button type="button" ref={closeRef} className={s.close} onClick={onClose}>닫기</button>
         </div>
