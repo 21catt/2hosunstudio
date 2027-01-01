@@ -53,6 +53,7 @@ const CLASS_MENU = [
   { key: 'sewing', label: '재봉틀', title: '재봉틀 수업', tint: '#f5e1d4', ring: '#d9a98a', match: c => c.category === 'etc' || /재봉/.test(c.name), sub: { '재봉틀': '박음질부터 소품까지' } },
   { key: 'oneday', label: '원데이', title: '원데이 수업', tint: '#fdecc4', ring: '#f2c55c', match: c => c.category === 'oneday', sub: { '원데이': '하루에 한 작품' } },
 ]
+const COURSES_KEY = '2hs_castle_courses' // 지난번 수업 목록(이 기기) — 아이콘 줄을 바로 띄우는 데만 쓴다
 const rankIn = (order, name) => { const i = (order || []).findIndex(o => name.startsWith(o)); return i < 0 ? 99 : i }
 const subOf = (m, name) => { const k = Object.keys(m.sub || {}).find(o => name.startsWith(o)); return k ? m.sub[k] : '' }
 const courseHref = name => `/student/curriculum?tab=core&course=${encodeURIComponent(name)}` // 그 수업의 「수업 내용」으로
@@ -249,11 +250,14 @@ export default function CastlePage() {
   useEffect(() => {
     // 로컬 개발에서만: ?dev=1 이면 로그인 없이 장면을 본다(배포 빌드에선 이 분기가 없다)
     if (process.env.NODE_ENV === 'development' && new URLSearchParams(window.location.search).get('dev') === '1') { setAllowed(true); return }
+    // 수업 아이콘 줄은 기다리지 않는다 — 지난번 목록을 바로 쓰고, 로그인 확인과 나란히 새로 받아 온다
+    try { const saved = JSON.parse(localStorage.getItem(COURSES_KEY) || 'null'); if (Array.isArray(saved) && saved.length) setCourses(saved) } catch {}
+    loadPublic()
     supabase.auth.getUser().then(async ({ data }) => {
       const u = data?.user
       // 비가입자도 3D 홈을 본다(2026-10-20) — 수업 목록만 불러오고, 예약·기록은 가입 안내로
       // 비가입자의 배경 = 늘 「우리 스튜디오」(2026-12-30 사용자 지시 — 이 기기에 다른 배경이 남아 있어도). 둘러보는 동안 바꿔 보는 것은 된다
-      if (!u) { setBgScene(DEFAULT_SCENE); setAllowed(true); loadPublic(); return }
+      if (!u) { setBgScene(DEFAULT_SCENE); setAllowed(true); return }
       const admin = u.user_metadata?.role === 'admin'
       try { if (localStorage.getItem('2hs_home_mode') !== 'castle') localStorage.setItem('2hs_home_mode', 'castle') } catch {} // 3D 홈에 들어오면 3D 모드
       setIsAdmin(admin)
@@ -266,7 +270,12 @@ export default function CastlePage() {
   }, [])
   async function loadPublic() {
     const { data: cs } = await supabase.from('class_courses').select('id, name, category').eq('is_active', true)
-    setCourses(sortCoursesByCategory(cs || []))
+    if (cs) keepCourses(cs) // 받아 오지 못했으면 지난번 목록을 그대로 둔다
+  }
+  function keepCourses(cs) {
+    const list = sortCoursesByCategory(cs)
+    setCourses(list)
+    try { localStorage.setItem(COURSES_KEY, JSON.stringify(list)) } catch {}
   }
   async function loadMine(u) {
       const today = ymd(new Date())
@@ -279,7 +288,7 @@ export default function CastlePage() {
         supabase.from('bookings').select('class_name, class_date, class_time, course_id, status').eq('user_id', u.id).neq('status', 'cancelled').gte('class_date', today).order('class_date'),
         supabase.from('tickets').select('remain, total, expires_at').eq('user_id', u.id).maybeSingle(),
       ])
-      setCourses(sortCoursesByCategory(cs || []))
+      if (cs) keepCourses(cs)
       setBookings(bs || [])
       setTicket(tk || null)
   }
