@@ -1,4 +1,5 @@
 'use client'
+import { isSeatFull } from '../lib/seatHold'
 import LastClassVideo from './LastClassVideo'
 import HeroWeatherFX from './HeroWeatherFX'
 import { useState } from 'react'
@@ -212,7 +213,7 @@ export default function SpaceHome(props) {
                         const lb = `${s.start_time}~${s.end_time}`
                         const mine = myBookingFor(c, s, selDate)
                         const cnt = seatCount(c, s, selDate)
-                        const full = cnt >= (c.max_count || 999)
+                        const full = isSeatFull(c, cnt)
                         const busy = bookingBusy === `${c.id}-${s.id}-${selDate}`
                         if (mine) return <button key={s.id} onClick={() => onCancel(mine, lb)} style={{ fontSize: 11, fontWeight: 700, color: S.accentText, background: S.accentSoft, border: `1px solid ${S.accentRing}`, borderRadius: 20, padding: '6px 12px', cursor: 'pointer', fontFamily: 'inherit' }}>✓ {lb} 예약됨</button>
                         if (past) return <span key={s.id} style={{ fontSize: 11, color: S.dim, border: `1px solid rgba(255,255,255,0.14)`, borderRadius: 20, padding: '6px 12px' }}>{lb}</span>

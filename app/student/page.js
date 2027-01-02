@@ -1,4 +1,5 @@
 'use client'
+import { isSeatFull } from '../../lib/seatHold'
 import { getGuest } from '../../lib/guest'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -589,7 +590,7 @@ export default function StudentHomePage() {
                         const label = `${s.start_time}~${s.end_time}`
                         const mine = myBookingFor(c, s, selDate)
                         const cnt = seatCount(c, s, selDate)
-                        const full = cnt >= (c.max_count || 999)
+                        const full = isSeatFull(c, cnt)
                         const busy = bookingBusy === `${c.id}-${s.id}-${selDate}`
                         if (mine) return (
                           <button key={s.id} onClick={()=>askCancel(mine, label)} title="눌러서 예약 취소"

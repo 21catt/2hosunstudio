@@ -10,6 +10,7 @@ import { NavIcon } from '../../../components/NavIcons'
 import { sortCoursesByCategory } from '../../../lib/courseSort'
 import { catStyle } from '../../../lib/categoryStyle'
 import { courseCards, cardOf, preferredMember, slotOwners } from '../../../lib/courseGroups'
+import { heldSeats, isSeatFull } from '../../../lib/seatHold'
 import bk from '../../../components/castle/booking.module.css'
 import { useTapSound } from '../../../lib/useTapSound'
 import { fetchLockedDates, fetchLockedSlots, slotLocked } from '../../../lib/lockedDates'
@@ -379,7 +380,7 @@ export default function CalendarPage() {
     for (const c of cls) {
       if (c.category === 'free' || c.category === 'meeting' || c.category === 'oneday') return 'open'
       for (const s of getSchedulesForDay(c, day)) {
-        if (sharedSlotCount(day, s.start_time, s.end_time) < (c.max_count || 999)) return 'open'
+        if (!isSeatFull(c, sharedSlotCount(day, s.start_time, s.end_time))) return 'open'
       }
     }
     return 'full'
@@ -461,7 +462,7 @@ export default function CalendarPage() {
     const excluded = new Set(classes.filter(c => c.category === 'free' || c.category === 'meeting' || c.category === 'oneday').map(c => c.id))
     const { data: live } = await supabase.from('bookings').select('course_id, class_time').eq('status', 'booked').eq('class_date', dateStr)
     const taken = (live || []).filter(b => b.class_time === slot && !excluded.has(b.course_id)).length
-    if (taken >= (course.max_count || 999)) {
+    if (isSeatFull(course, taken)) {
       alert('이 시간대 자리가 방금 마감됐어요. 다른 시간을 선택해 주세요 🐾')
       setSelSchedule(null); loadData(user.id); return
     }
@@ -519,7 +520,7 @@ export default function CalendarPage() {
     const excluded = new Set(classes.filter(c => c.category === 'free' || c.category === 'meeting' || c.category === 'oneday').map(c => c.id))
     const { data: live } = await supabase.from('bookings').select('course_id, class_time').eq('status', 'booked').eq('class_date', dateStr)
     const taken = (live || []).filter(b => b.class_time === slot && b.course_id === course.id).length
-    if (taken >= (course.max_count || 999)) { alert('자리가 방금 마감됐어요 🐾'); setSelSchedule(null); loadData(user.id); return }
+    if (isSeatFull(course, taken)) { alert('자리가 방금 마감됐어요 🐾'); setSelSchedule(null); loadData(user.id); return }
     const { data: nb } = await supabase.from('bookings').insert({
       user_id: user.id, course_id: course.id, schedule_id: schedule.id,
       class_name: course.name, class_date: dateStr, class_time: slot,
@@ -772,7 +773,7 @@ export default function CalendarPage() {
       if (seen.has(chipKey)) return
       seen.add(chipKey)
       if (bookings.some(b => b.course_id === course.id && b.schedule_id === s.id && b.class_date === dateStr && b.status === 'booked')) return
-      if (sharedSlotCountByDate(dateStr, s.start_time, s.end_time) >= (course.max_count || 999)) return
+      if (isSeatFull(course, sharedSlotCountByDate(dateStr, s.start_time, s.end_time))) return
       chips.push({ schedule: s, dateStr, day })
     })
     return chips.sort((a, b) => a.dateStr.localeCompare(b.dateStr) || a.schedule.start_time.localeCompare(b.schedule.start_time))
@@ -842,7 +843,7 @@ export default function CalendarPage() {
         if (!schedule) return null
         const next = getHabitNextDate(course, schedule)
         if (!next) return null
-        const isFull = sharedSlotCountByDate(next.dateStr, schedule.start_time, schedule.end_time) >= (course.max_count || 999)
+        const isFull = isSeatFull(course, sharedSlotCountByDate(next.dateStr, schedule.start_time, schedule.end_time))
         const chips = getSameWeekSlots(course, schedule.id, next.dateStr)
         return { course, schedule, next, isFull, chips }
       })
@@ -1262,7 +1263,7 @@ export default function CalendarPage() {
                               ? allBookings.filter(x => x.course_id === sc.id && x.class_date === selDateStr && x.class_time === `${s.start_time}~${s.end_time}`).length
                               : sharedSlotCount(selectedDay, s.start_time, s.end_time)
                             const max = sc.max_count || null
-                            const remain = max ? max - cnt : null
+                            const remain = max ? Math.max(0, max - heldSeats(sc) - cnt) : null
                             const slotLock = slotLocked(lockedDates, lockedSlots, selDateStr, s.id)
                             const full = ((max && remain <= 0) || slotLock) && !booked
                             const on = selSchedule?.id === s.id
