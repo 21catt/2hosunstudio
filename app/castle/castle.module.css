@@ -219,8 +219,8 @@
   .classesBtn:hover { transform: translateX(-50%); }
   .classesChevron { transform: rotate(-90deg); }
   .foldBtn svg { transform: rotate(-90deg); }
-  .classRail { left: 10px; top: 216px; gap: 9px; }   /* 위에 붙인다 — 바로 밑에 강사진 소개 카드(teacherIntro.module.css)가 온다 */
-  /* 휴대폰 수업 아이콘 = 48px(작아서 장식처럼 보인다 · 수업까지 길이 안 이어진다는 피드백 2027-01-01). 한 칸 71px — teacherIntro.module.css 와 같이 움직인다 */
+  .classRail { left: 10px; top: 216px; gap: 9px; }   /* 위에 붙인다 */
+  /* 휴대폰 수업 아이콘 = 48px(작아서 장식처럼 보인다 · 수업까지 길이 안 이어진다는 피드백 2027-01-01). 한 칸 71px */
   /* 누를 곳 화살표 — 붉은색 + 흰 띠, 글씨 없이 떠 있다. 아이콘 줄 = 맨 위 아이콘 오른쪽에서 옆으로 · 날짜 줄 = 아래에서 위로 */
   .cueArrow { display: block; position: absolute; z-index: 6; line-height: 0; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(120,30,20,0.28)); }
   .cueSide { left: 56px; top: 2px; animation: cueX 1.8s ease-in-out infinite; }

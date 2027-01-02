@@ -22,7 +22,7 @@ export default function FirstClassBand({ ctx, onOpen }) {
   const close = () => { try { localStorage.setItem(HIDE_KEY, today) } catch {} setHidden(true) }
   const seat = pick?.status.left ? ` · ${pick.status.left}자리 남음` : ''
   return (
-    <section className={`${b.nextCard} ${b.firstCard}`} aria-label="첫 수업 안내">
+    <section data-home-band className={`${b.nextCard} ${b.firstCard}`} aria-label="첫 수업 안내">
       <div className={b.firstHead}>
         <span className={b.nextLabel}>아직 첫 수업 전이에요</span>
         <button className={b.firstClose} aria-label="오늘은 닫기" onClick={close}>

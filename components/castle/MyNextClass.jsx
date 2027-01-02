@@ -44,7 +44,7 @@ export default function MyNextClass({ user, onMore, onBooked }) {
   async function finish() { setDone(null); await reload() }
 
   if (done) return (
-    <section className={b.nextCard} aria-label="예약 결과" role="status">
+    <section data-home-band className={b.nextCard} aria-label="예약 결과" role="status">
       <div className={b.nextRow}>
         <div className={b.nextText}><b>{done.title}</b><span>{done.text}</span></div>
       </div>
@@ -57,7 +57,7 @@ export default function MyNextClass({ user, onMore, onBooked }) {
   if (!pickNext) return null
   const seat = pickNext.status.left ? ` · ${pickNext.status.left}자리 남음` : ''
   return (
-    <section className={b.nextCard} aria-label="내 다음 수업">
+    <section data-home-band className={b.nextCard} aria-label="내 다음 수업">
       <div className={b.nextLabel}>내 다음 수업</div>
       <div className={b.nextRow}>
         <div className={b.nextText}><b>{pickNext.course.name}</b><span>{shortDay(pickNext.ds)} {pickNext.schedule.start_time}{seat}</span></div>
