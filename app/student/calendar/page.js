@@ -231,6 +231,31 @@ export default function CalendarPage() {
     setSelCat(best.c.category); setSelCourse(best.c); setSelSchedule(null)
   }, [pendingCat, classes])
 
+  // 3D 홈 예약 창에서 고른 것 그대로 — ?date=&cid=(수업)&sid=(시간). 시간까지 골라 온 비가입자는 신청 창까지 바로 연다 (2027-01-02)
+  const [pendingPick, setPendingPick] = useState(() => {
+    if (typeof window === 'undefined') return null
+    const q = new URLSearchParams(window.location.search)
+    const ds = q.get('date'), cid = q.get('cid')
+    return cid && /^\d{4}-\d{2}-\d{2}$/.test(ds || '') ? { ds, cid, sid: q.get('sid') } : null
+  })
+  useEffect(() => {
+    if (!pendingPick || loading) return
+    const { ds, cid, sid } = pendingPick
+    setPendingPick(null)
+    const course = classes.find(c => String(c.id) === cid)
+    const d = new Date(ds + 'T00:00:00')
+    if (!course || isNaN(d)) return   // 없어진 수업이면 평소처럼(아래 자동 펼침)
+    const times = (course.class_schedules || []).filter(s => s.day_of_week === d.getDay())
+    const sch = sid ? times.find(s => String(s.id) === sid) : times.length === 1 ? times[0] : null
+    const closed = lockedDates.has(ds) || !sch || slotLocked(lockedDates, lockedSlots, ds, sch.id) || isTooLateToBook(ds, sch.start_time)
+    setSelCat(course.category); setSelCourse(course); setSelSchedule(closed ? null : sch)
+    if (!closed && sid && !user) {
+      // 가입 화면에 갔다가 뒤로 왔을 때 신청 창이 또 열리지 않게 고른 것은 주소에서 뺀다
+      window.history.replaceState(null, '', `/student/calendar?date=${ds}`)
+      openGuestRequest(course, sch, ds)
+    } else setTimeout(() => bookPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350)
+  }, [pendingPick, loading])
+
   // 홈 날짜 스트립 딥링크 (?date=YYYY-MM-DD)
   useEffect(() => {
     const ds = new URLSearchParams(window.location.search).get('date')
@@ -259,10 +284,10 @@ export default function CalendarPage() {
 
   // 최초 로드: 딥링크가 없으면 오늘 날짜의 첫 수업 시간표까지 자동으로 펼침
   useEffect(() => {
-    if (classes.length === 0 || pendingCourse || selCat || selCourse) return
+    if (classes.length === 0 || pendingCourse || pendingPick || selCat || selCourse) return
     if (pendingCat && classes.some(c => c.category === pendingCat)) return
     autoSelectFirst(selectedDay)
-  }, [classes, pendingCat])
+  }, [classes, pendingCat, pendingPick])
 
   async function loadData(userId) {
     const today = new Date().toISOString().split('T')[0]
@@ -545,6 +570,14 @@ export default function CalendarPage() {
     try { await handleBookInner() } finally { setBookBusy(false) }
   }
 
+  // 미가입자 신청 창 열기
+  function openGuestRequest(course, schedule, date) {
+    const g = getGuest(); setGName(g?.name || ''); setGPhone(g?.phone || '') // 비회원으로 적어 둔 이름·연락처(lib/guest) — 다시 적지 않게
+    setGSent(false)
+    guestStep('guest_request', course?.name)
+    setGuestReq({ course, schedule, date })
+  }
+
   async function handleBookInner() {
     if (!user) {
       // 미가입자 = 예약 '요청'(관리자 알림+가입 권유). 선택한 수업·시간으로 폼 열기.
@@ -552,10 +585,7 @@ export default function CalendarPage() {
       const d = `${year}-${String(month+1).padStart(2,'0')}-${String(selectedDay).padStart(2,'0')}`
       if (lockedDates.has(d)) { alert('이 날은 예약이 닫혀 있어요 🐾'); return }
       if (isTooLateToBook(d, selSchedule.start_time)) { alert(bookingCutoffMessage(d, selSchedule.start_time)); return }
-      { const g = getGuest(); setGName(g?.name || ''); setGPhone(g?.phone || '') } // 비회원으로 적어 둔 이름·연락처(lib/guest) — 다시 적지 않게
-      setGSent(false)
-      guestStep('guest_request', selCourse?.name)
-      setGuestReq({ course: selCourse, schedule: selSchedule, date: d })
+      openGuestRequest(selCourse, selSchedule, d)
       return
     }
     if (!selCourse || !selSchedule) return
@@ -609,6 +639,7 @@ export default function CalendarPage() {
       //    서버가 대상 찾기·알림·푸시·카톡을 한 번에 하고, 전달됐을 때만 「전달됐어요」.
       const r = await sendStaffAlert({ kind: 'guest_booking_request', body, courseId: course.id, scheduleId: schedule.id })
       if (!r.ok) { alert(`요청을 보내지 못했어요 — ${r.error}\n화실로 직접 연락해 주세요 🐾`); return }
+      guestStep('guest_sent', course.name)
       setGSent(true)
     } catch {} finally { setGSending(false) }
   }

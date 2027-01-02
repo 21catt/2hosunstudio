@@ -17,6 +17,7 @@ import { FARM_CATS, getSavedFarmCat } from '../../lib/farmCats'
 import { getSavedTheme } from '../../lib/theme'
 import LoadingCat from '../../components/LoadingCat'
 import BookingPanel from '../../components/castle/BookingPanel'
+import { guestStep } from '../../lib/guestStepSend'
 import StudioWallPanel from '../../components/castle/StudioWallPanel'
 import { useTodayWeather } from '../../components/WeatherBar'
 import NyangPill from '../../components/castle/NyangPill'
@@ -190,7 +191,7 @@ export default function CastlePage() {
     const onMsg = e => {
       if (e.origin !== window.location.origin) return
       if (e.data?.scene === 'belly') { setOctoBelly(e.data); return }
-      if (e.data?.citrus === 'touch' || e.data?.scene === 'touch') { setSceneOpen(false); setPick(null); setClassPick(null) }
+      if (e.data?.citrus === 'touch' || e.data?.scene === 'touch') { guestStep('scene'); setSceneOpen(false); setPick(null); setClassPick(null) }
     }
     window.addEventListener('message', onMsg)
     return () => window.removeEventListener('message', onMsg)

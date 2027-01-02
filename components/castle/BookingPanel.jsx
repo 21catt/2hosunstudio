@@ -5,6 +5,7 @@
 //   취소 = cancelBooking(홈 askCancel 과 같은 시간 규칙) · 잠긴 날짜·시간 = lib/lockedDates · 4시간 전 마감 = lib/bookingWindow
 //   자리 = 같은 날짜·시간의 일반 수업 예약 합(자율창작·모임·원데이 제외)과 수업 max_count 비교 — 홈과 같다
 //   원데이(계약금 입금)·모임(참여권 결제)·자율창작(자리 고르기)은 각자 화면이 따로 있어 그쪽으로 이어 준다
+import { guestStep } from '../../lib/guestStepSend'
 import { useEffect, useMemo, useState } from 'react'
 import { sortCoursesByCategory } from '../../lib/courseSort'
 import { isTooLateToBook, bookingCutoffMessage } from '../../lib/bookingWindow'
@@ -85,7 +86,7 @@ export default function BookingPanel({ user, initialDate, startMine = false, onC
     if (!target || busy) return
     const { course: c, schedule: s, ds } = target
     if (demo) { setNote(`${c.name} ${s.start_time}~${s.end_time} 예약됐어요 🐾`); setMinePick(null); return }
-    if (!user) { window.location.href = `/student/calendar?date=${ds}`; return }
+    if (!user) { window.location.href = `/student/calendar?date=${ds}&cid=${c.id}&sid=${s.id}`; return }   // 고른 수업·시간 그대로 신청 창까지
     if (isTooLateToBook(ds, s.start_time)) { alert(bookingCutoffMessage(ds, s.start_time)); return }
     if (ctx.isLocked(ds, s)) { alert('이 시간은 예약이 닫혀 있어요 🐾'); return }
     setBusy(true)
@@ -236,7 +237,7 @@ export default function BookingPanel({ user, initialDate, startMine = false, onC
           ) : (curCat === 'oneday' || curCat === 'meeting') ? (<>
             <div className={b.label}>수업</div>
             {catCourses.map(c => (
-              <a key={c.id} className={b.redirect} href={`/student/calendar?date=${date}`} style={{ background: `linear-gradient(160deg, #fff, ${st.soft})` }}>
+              <a key={c.id} className={b.redirect} href={`/student/calendar?date=${date}&cid=${c.id}`} style={{ background: `linear-gradient(160deg, #fff, ${st.soft})` }}>
                 <b style={{ color: st.ink }}>{c.name} →</b>
                 <span>{curCat === 'oneday' ? '계약금 입금 안내가 있어 예약 화면에서 이어서 신청해요' : '모임 참여권 안내가 있어 예약 화면에서 이어서 신청해요'}</span>
               </a>
@@ -269,7 +270,7 @@ export default function BookingPanel({ user, initialDate, startMine = false, onC
                   return (
                     <button key={s.id} className={`${b.slot} ${clickable ? '' : b.slotOff}`} disabled={!clickable || busy}
                       aria-pressed={on} style={on ? { outline: '2px solid #2b2433', background: 'rgba(255,255,255,0.85)' } : null}
-                      onClick={() => { if (ss.kind === 'mine') { cancel(ss.booking); return } setCourseId(sc.id); setSlotId(s.id) }}>
+                      onClick={() => { if (ss.kind === 'mine') { cancel(ss.booking); return } guestStep('home_time', sc.name); setCourseId(sc.id); setSlotId(s.id) }}>
                       <span className={b.part} style={{ background: clickable ? st.tint : 'rgba(43,36,51,0.08)', color: clickable ? st.ink : undefined }}>{part(s.start_time)}</span>
                       <span className={b.time}>{s.start_time} ~ {s.end_time}</span>
                       <span className={b.state} style={{ color: ss.kind === 'mine' ? st.ink : ss.kind === 'open' ? (ss.left === 1 ? '#a2531c' : '#2f7a52') : undefined }}>
@@ -303,7 +304,7 @@ export default function BookingPanel({ user, initialDate, startMine = false, onC
           </button>
         ) : course && curCat !== 'free' && curCat !== 'oneday' && curCat !== 'meeting' && (
           <button className={b.cta} disabled={!slot || busy} onClick={book}>
-            {busy ? '예약 처리 중…' : !slot ? '시간을 골라 주세요' : validTicket ? `${slotHit.course.name} ${slot.start_time}~${slot.end_time} 예약하기` : '예약 요청하기 (수강권 확인 필요)'}
+            {busy ? '예약 처리 중…' : !slot ? '시간을 골라 주세요' : !user && !demo ? `${slotHit.course.name} ${slot.start_time}~${slot.end_time} 신청하기` : validTicket ? `${slotHit.course.name} ${slot.start_time}~${slot.end_time} 예약하기` : '예약 요청하기 (수강권 확인 필요)'}
           </button>
         )}
       </div>

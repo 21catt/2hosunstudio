@@ -90,7 +90,7 @@ export default function NoticePopup({ onAction, newcomer = false }) {
           </div>
         )}
 
-        <button onClick={action ? act : close}
+        <button data-guest-step={action ? 'notice_go' : undefined} onClick={action ? act : close}
           style={{ width:'100%', marginTop:18, padding:'12px 0', borderRadius:16, border:'none',
             background: pal.button || 'var(--ac)', color: pal.buttonText || '#fff', fontSize:14, fontWeight:800, cursor:'pointer',
             fontFamily:'Nunito,sans-serif' }}>
